@@ -1,33 +1,30 @@
-const baseUrl = "http://127.0.0.1:2300/api/"
+const baseUrl = "http://localhost:3001/api/ukey/"
 
 
-function httpReq(url, data) {
+function httpReq(method, url, data) {
 	var _xmlhttp;
 	var _url = baseUrl + url;
-	var json = data;
 
 	if (_xmlhttp == null) {
 		if (window.XMLHttpRequest) {
-			// code for IE7+, Firefox, Chrome, Opera, Safari
 			_xmlhttp = new XMLHttpRequest();
 		} else {
-			// code for IE6, IE5
 			_xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
 		}
 	}
 
 	try {
-		_xmlhttp.open("POST", _url, false);
+		_xmlhttp.open(method, _url, false);
 		_xmlhttp.setRequestHeader("Content-type", "application/json");
-		if (json != "") {
-			_xmlhttp.send(data);
+		if (data != null && data != "") {
+			_xmlhttp.send(JSON.stringify(data));
 		} else {
 			_xmlhttp.send();
 		}
 
 	} catch (err) {
 		return {
-			"msg": "接口调用失败,请检查中间件是否安装或启动。",
+			"msg": "接口调用失败,请检查后端服务是否启动。",
 		}
 	}
 
@@ -42,7 +39,7 @@ function httpReq(url, data) {
 	} else {
 		let res = {
 			"code": 9999,
-			"msg": "接口调用失败,中间件内部错误。",
+			"msg": "接口调用失败,后端服务内部错误。",
 			"data": null,
 		};
 
@@ -53,316 +50,222 @@ function httpReq(url, data) {
 
 //获取设备编号
 function GetSerialNumber() {
-	var res = httpReq("GetSerialNumber", "")
+	var res = httpReq("GET", "serial", null)
+	if (res.code === 0 && res.data) {
+		res.data = { sn: res.data.sn }
+	}
 	return res
 }
 
 //私钥签名
-//pbData string 待签名的内容
 function GetRSASignData(pbData) {
-	let req = {
-		"pbData": pbData
+	var res = httpReq("POST", "sign", { data: pbData })
+	if (res.code === 0 && res.data) {
+		res.data = { HashData: res.data.signature }
 	}
-	var res = httpReq("GetRSASignData", JSON.stringify(req))
 	return res
 }
 
 //导出公钥
 function ExportRSAPublicKey() {
-	var res = httpReq("ExportRSAPublicKey", "")
+	var res = httpReq("GET", "pubkey", null)
+	if (res.code === 0 && res.data) {
+		res.data = { PublicKey: res.data.pubkey }
+	}
 	return res
 }
 
 //读取用户名
 function GetUserName() {
-	var res = httpReq("GetUserName", "")
-	return res
+	return httpReq("GET", "username", null)
 }
 
 //写入用户名
 function WriteUserName(name) {
-	let req = {
-		"UserName": name
-	}
-	var res = httpReq("WriteUserName", JSON.stringify(req))
-	return res
+	return httpReq("POST", "username", { UserName: name })
 }
 
 //生成随机数
 function GenRandom(length) {
-	let req = {
-		"length": length
+	var res = httpReq("GET", "random?length=" + (length || 32), null)
+	if (res.code === 0 && res.data) {
+		res.data = { data: res.data.random }
 	}
-	var res = httpReq("GenRandom", JSON.stringify(req))
 	return res
 }
 
 //公钥验签
 function GetRSAVerify(pbData, pbSignature) {
-	let req = {
-		"pbData": pbData,
-		"pbSignature": pbSignature
-	}
-	var res = httpReq("GetRSAVerify", JSON.stringify(req))
-	return res
+	return httpReq("POST", "verify", { data: pbData, signature: pbSignature })
 }
 
 //获取当前版本号
 function GetVersion() {
-	var res = httpReq("GetVersion", "")
-	return res
+	return httpReq("GET", "version", null)
 }
 
 //导出ECC公钥
 function ExportECCPublicKey() {
-	var res = httpReq("ExportECCPublicKey", "")
+	var res = httpReq("GET", "pubkey", null)
+	if (res.code === 0 && res.data) {
+		res.data = { ECCPublicKey: res.data.pubkey }
+	}
 	return res
 }
 
 //ECC私钥签名
 function GetECCSignData(pbData) {
-	let req = {
-		"pbData": pbData,
+	var res = httpReq("POST", "sign", { data: pbData })
+	if (res.code === 0 && res.data) {
+		res.data = { HashData: res.data.signature }
 	}
-	var res = httpReq("GetECCSignData", JSON.stringify(req))
 	return res
 }
 
 //ECC公钥验签
 function GetECCVerify(pbData, pbSignature) {
-	let req = {
-		"pbData": pbData,
-		"pbSignature": pbSignature
-	}
-	var res = httpReq("GetECCVerify", JSON.stringify(req))
-	return res
+	return httpReq("POST", "verify", { data: pbData, signature: pbSignature })
 }
 
 //外部ECC公钥加密
 function ExternalECCEncrypt(ECCPublicKey, data, flag) {
-	let req = {
-		"ECCPublicKey": ECCPublicKey,
-		"data": data,
-		"flag": flag,
-	}
-	var res = httpReq("ExternalECCEncrypt", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-encrypt", { ECCPublicKey, data, flag })
 }
 
 //外部ECC私钥解密
 function ExternalECCDecrypt(ECCPrivateKey, data, flag) {
-	let req = {
-		"ECCPrivateKey": ECCPrivateKey,
-		"data": data,
-		"flag": flag,
-	}
-	var res = httpReq("ExternalECCDecrypt", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-decrypt", { ECCPrivateKey, data, flag })
 }
 
 //外部ECC私钥签名
 function ExternalECCSign(ECCPublicKey, ECCPrivateKey, data) {
-	let req = {
-		"ECCPublicKey": ECCPublicKey,
-		"ECCPrivateKey": ECCPrivateKey,
-		"data": data
-	}
-	var res = httpReq("ExternalECCSign", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-sign", { ECCPublicKey, ECCPrivateKey, data })
 }
 
 //外部ECC公钥验签
 function ExternalECCVerify(ECCPublicKey, data, pbSignature) {
-	let req = {
-		"ECCPublicKey": ECCPublicKey,
-		"pbSignature": pbSignature,
-		"data": data
-	}
-	var res = httpReq("ExternalECCVerify", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-verify", { ECCPublicKey, data, pbSignature })
 }
 
 //SM3哈希摘要运算
 function Hash(algType, data, flag) {
-	let req = {
-		"AlgType": algType,
-		"data": data,
-		"flag": flag
+	var res = httpReq("POST", "hash", { data })
+	if (res.code === 0 && res.data) {
+		res.data = { data: res.data.hash }
 	}
-	var res = httpReq("Hash", JSON.stringify(req))
 	return res
 }
 
 //Mac校验
 function MacVerify(data, flag) {
-	let req = {
-		"flag": flag,
-		"data": data,
-	}
-	var res = httpReq("MacVerify", JSON.stringify(req))
-	return res
+	return httpReq("POST", "mac-verify", { data, flag })
 }
 
 //外部RSA公钥加密
 function ExternalRSAEncrypt(RSAPublicKey, data) {
-	let req = {
-		"data": data,
-		"RSAPublicKey": RSAPublicKey,
-	}
-	var res = httpReq("ExternalRSAEncrypt", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-rsa-encrypt", { RSAPublicKey, data })
 }
 
 //外部RSA私钥解密
 function ExternalRSADecrypt(RSAprivatekey, data) {
-	let req = {
-		"data": data,
-		"RSAprivatekey": RSAprivatekey,
-	}
-	var res = httpReq("ExternalRSADecrypt", JSON.stringify(req))
-	return res
+	return httpReq("POST", "external-rsa-decrypt", { RSAprivatekey, data })
 }
 
 //写入Key和Value键值对
 function WriteKeyValue(key, value) {
-	let req = {
-		"Key": key,
-		"Value": value,
-	}
-	var res = httpReq("WriteKeyValue", JSON.stringify(req))
-	return res
+	return httpReq("POST", "kv-write", { key, value })
 }
 
 //读取Key对应的Value
 function GetKeyValue(key) {
-	let req = {
-		"Key": key,
+	var res = httpReq("POST", "kv-read", { key })
+	if (res.code === 0 && res.data) {
+		res.data = { Value: res.data.value }
 	}
-	var res = httpReq("GetKeyValue", JSON.stringify(req))
 	return res
 }
 
 //删除Key
 function DeleteKey(key) {
-	let req = {
-		"Key": key,
-	}
-	var res = httpReq("DeleteKey", JSON.stringify(req))
-	return res
+	return httpReq("POST", "kv-delete", { key })
 }
 
 //ListKey
 function ListKey() {
-	var res = httpReq("ListKey", "")
-	return res
+	return httpReq("GET", "kv-list", null)
 }
 
 //导入证书
 function ImportCert(algType, useType, cert, WrappdKey, EncryptKeyPair, CertForEncrypt) {
-	var req = {
-		"CertType": "cer",
-		"AlgType": algType,
-		"UseType": useType,
-		"ContainerName": containerName,
-		"Cert": cert,
-		"WrappdKey": WrappdKey,
-		"EncryptKeyPair": EncryptKeyPair,
-		"CertForEncrypt": CertForEncrypt
-	}
-	var res = httpReq("ImportCert", JSON.stringify(req))
-	return res;
+	return httpReq("POST", "import-cert", {
+		CertType: "cer", AlgType: algType, UseType: useType,
+		ContainerName: containerName, Cert: cert,
+		WrappdKey, EncryptKeyPair, CertForEncrypt
+	})
 }
 
 //导出证书
-function ExportCert(algType, useType,containerName) {
-	var req = {
-		"AlgType": algType,
-		"UseType": useType,
-		"ContainerName":containerName
-	}
-	var res = httpReq("ExportCert", JSON.stringify(req))
-	return res;
+function ExportCert(algType, useType, containerName) {
+	return httpReq("POST", "export-cert", { AlgType: algType, UseType: useType, ContainerName: containerName })
 }
 
 //导出公钥
 function ExportPubKey(algType, useType) {
-	var req = {
-		"AlgType": algType,
-		"UseType": useType
+	var res = httpReq("GET", "pubkey", null)
+	if (res.code === 0 && res.data) {
+		res.data = { PublicKey: res.data.pubkey }
 	}
-	var res = httpReq("ExportPublicKey", JSON.stringify(req))
-	return res;
+	return res
 }
 
 // 验证PIN
 function VerifyPIN(PIN) {
-	var req = {
-		"UserPIN": PIN
-	}
-	var res = httpReq("VerifyUserPIN", JSON.stringify(req))
-	return res;
+	return httpReq("POST", "verify-pin", { pin: PIN })
 }
 
 // 修改PIN
 function ChangePIN(PIN, NewPIN) {
-	var req = {
-		"UserPIN": PIN,
-		"UserNewPIN": NewPIN
-	}
-	var res = httpReq("ChangeUserPIN", JSON.stringify(req))
-	return res;
+	return httpReq("POST", "change-pin", { pin: PIN, newPin: NewPIN })
 }
 
 // 生成挑战码
 function GenerateUserCode(PIN, NewPIN) {
-	var res = httpReq("GenerateUserCode", "")
-	return res;
+	return httpReq("GET", "challenge-code", null)
 }
 
 // 解锁PIN
 function UnblockPIN(code, data) {
-	var req = {
-		"ChallengeCode": code,
-		"AnswerData": data
-	}
-	var res = httpReq("RemoteUnblockPIN", JSON.stringify(req))
-	return res;
+	return httpReq("POST", "unblock-pin", { ChallengeCode: code, AnswerData: data })
 }
 
 function GenerateUserData(code) {
-	var req = {
-		"AdminPIN": "12345678",
-		"ChallengeCode": code
-	}
-	return httpReq("GenerateUserData", JSON.stringify(req))
+	return httpReq("POST", "generate-user-data", { AdminPIN: "12345678", ChallengeCode: code })
 }
 
 function EnumContainerList() {
-	var req = {}
-	return httpReq("EnumContainerList", JSON.stringify(req))
+	var res = httpReq("GET", "containers", null)
+	if (res.code === 0 && res.data) {
+		res.data = { container: res.data.containers || res.data }
+	}
+	return res
 }
 
 function EnumCertList() {
-	var req = {}
-	return httpReq("EnumCertList", JSON.stringify(req))
+	return httpReq("GET", "certs", null)
 }
 
 function EncryptForSession(algType, key, pbData, containerName) {
-	var req = {
-		"pemPk8PubKey": key,
-		"algType": algType,
-		"pbData": pbData,
-		"ContainerName": containerName
+	var res = httpReq("POST", "encrypt", { pubKey: key, plaintext: pbData })
+	if (res.code === 0 && res.data) {
+		res.data = { EncSessionKey: res.data.encSessionKey, EncPbData: res.data.encData }
 	}
-	return httpReq("EncryptForSession", JSON.stringify(req))
+	return res
 }
 
 function DecryptForSession(algType, EncKey, pbEncData, containerName) {
-	var req = {
-		"EncryptSessionKey": EncKey,
-		"algType": algType,
-		"pbEncData": pbEncData,
-		"ContainerName": containerName
+	var res = httpReq("POST", "decrypt", { encSessionKey: EncKey, encData: pbEncData })
+	if (res.code === 0 && res.data) {
+		res.data = { pbData: res.data.plaintext }
 	}
-	return httpReq("DecryptForSession", JSON.stringify(req))
+	return res
 }

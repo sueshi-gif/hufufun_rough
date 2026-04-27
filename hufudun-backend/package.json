@@ -4,6 +4,8 @@
   "description": "虎符盾 UKEY JS SDK 调用层 — 多方审批与数字遗产",
   "type": "module",
   "scripts": {
+    "start": "node src/server.js",
+    "dev": "UKEY_BASE_URL=http://127.0.0.1:23001/api/ node src/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
@@ -12,12 +14,14 @@
     "lint": "eslint src tests"
   },
   "devDependencies": {
-    "vitest": "^1.6.0",
-    "@vitest/ui": "^1.6.0",
     "@vitest/coverage-v8": "^1.6.0",
-    "eslint": "^9.0.0"
+    "@vitest/ui": "^1.6.0",
+    "eslint": "^9.0.0",
+    "vitest": "^1.6.0"
   },
   "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
     "node-fetch": "^3.3.2"
   }
 }

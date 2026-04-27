@@ -104,6 +104,18 @@ const routes = {
 }
 
 export const server = createServer((req, res) => {
+  // CORS headers
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+
+  // Handle preflight
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204)
+    res.end()
+    return
+  }
+
   const endpoint = req.url.replace('/api/', '')
   let body = ''
   req.on('data', chunk => { body += chunk })
