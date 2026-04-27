@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习11: 模拟 SKF PIN 认证流程</title>
+<style>
+body { font-family: monospace; max-width: 750px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 150px; white-space: pre-wrap; margin-top: 16px; font-size: 13px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 4px; }
+button:disabled { background: #555; cursor: not-allowed; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 200px; }
+.panel { display: inline-block; vertical-align: top; width: 48%; }
+.status { color: #0f0; }
+.error { color: #f44; }
+.warn { color: #fa0; }
+</style>
+</head>
+<body>
+<h1>练习11: 模拟 SKF PIN 认证综合练习</h1>
+
+<p><b>综合练习</b>: 模拟 SKF 设备的完整操作流程——枚举设备、连接、验证PIN、签名、加密。把前面的知识串起来。</p>
+
+<div class="panel">
+  <div class="task">
+    <h3>SKF 设备模拟器</h3>
+    <button onclick="doEnumDev()">1. 枚举设备</button>
+    <button onclick="doConnect()">2. 连接设备</button>
+    <button onclick="doVerifyPIN()" id="btnPin">3. 验证PIN</button>
+    <button onclick="doSign()" id="btnSign" disabled>4. SM2签名</button>
+    <button onclick="doEncrypt()" id="btnEnc" disabled>5. SM4加密</button>
+    <button onclick="doDisconnect()">6. 断开</button>
+    <br><br>
+    <label>PIN码: <input id="pinInput" value="12345678" type="password"></label>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="task">
+    <h3>设备状态</h3>
+    <div id="deviceStatus">未连接</div>
+    <div id="pinStatus">未验证</div>
+    <div id="retryStatus"></div>
+  </div>
+</div>
+
+<div style="clear:both">
+  <button onclick="doFullFlow()">一键运行完整流程</button>
+  <button onclick="clearOutput()">清空输出</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm4.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg, cls) {
+  const span = document.createElement('span');
+  span.textContent = msg + '\n';
+  if (cls) span.className = cls;
+  out.appendChild(span);
+  out.scrollTop = out.scrollHeight;
+}
+function clearOutput() { out.textContent = ''; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function strToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function hexToStr(hex) { return new TextDecoder().decode(new Uint8Array(hex.match(/.{2}/g).map(b => parseInt(b, 16)))); }
+
+// ============ 模拟 SKF 设备状态 ============
+const device = {
+  connected: false,
+  deviceName: null,
+  pinVerified: false,
+  pinRetries: 5,
+  maxRetries: 5,
+  adminPin: '111111',
+  userPin: '12345678',
+  sm2KeyPair: null,
+  sm4Key: '0123456789abcdeffedcba9876543210'
+};
+
+function updateStatus() {
+  document.getElementById('deviceStatus').textContent = device.connected ? '已连接: ' + device.deviceName : '未连接';
+  document.getElementById('deviceStatus').className = device.connected ? 'status' : 'error';
+  document.getElementById('pinStatus').textContent = device.pinVerified ? 'PIN已验证' : 'PIN未验证';
+  document.getElementById('pinStatus').className = device.pinVerified ? 'status' : 'warn';
+  document.getElementById('retryStatus').textContent = device.connected ? `剩余尝试次数: ${device.pinRetries}/${device.maxRetries}` : '';
+  document.getElementById('btnSign').disabled = !device.pinVerified;
+  document.getElementById('btnEnc').disabled = !device.pinVerified;
+}
+
+// ============ SKF 模拟函数 ============
+
+// 对应 SKF_EnumDev
+function doEnumDev() {
+  log('\n===== SKF_EnumDev 枚举设备 =====');
+  const devices = ['SKF-UKEY-001', 'SKF-UKEY-002'];
+  devices.forEach(d => log('  发现设备: ' + d));
+  log('  共 ' + devices.length + ' 个设备', 'status');
+  return devices;
+}
+
+// 对应 SKF_ConnectDev
+async function doConnect() {
+  log('\n===== SKF_ConnectDev 连接设备 =====');
+  if (device.connected) { log('  已有设备连接，请先断开', 'warn'); return; }
+  log('  正在连接 SKF-UKEY-001 ...');
+  await sleep(500);
+  device.connected = true;
+  device.deviceName = 'SKF-UKEY-001';
+  device.pinRetries = 5;
+  device.pinVerified = false;
+  log('  连接成功!', 'status');
+  updateStatus();
+}
+
+// 对应 SKF_VerifyPIN
+function doVerifyPIN() {
+  log('\n===== SKF_VerifyPIN 验证PIN =====');
+  if (!device.connected) { log('  设备未连接!', 'error'); return; }
+  const pin = document.getElementById('pinInput').value;
+
+  if (device.pinRetries <= 0) {
+    log('  PIN已锁定! 需要管理员PIN解锁', 'error');
+    log('  对应 SKF_UnblockPIN(hApp, adminPin, newUserPin, &retry)');
+    return;
+  }
+
+  if (pin === device.userPin) {
+    device.pinVerified = true;
+    device.pinRetries = device.maxRetries;
+    log('  用户PIN验证成功!', 'status');
+    log('  对应 SKF_VerifyPIN(hApp, USER_TYPE, "12345678", &retry) → SAR_OK');
+  } else {
+    device.pinRetries--;
+    log('  PIN码错误! 剩余次数: ' + device.pinRetries, 'error');
+    log('  对应 SKF_VerifyPIN → SAR_PIN_INCORRECT');
+    if (device.pinRetries === 0) {
+      log('  PIN已锁定!', 'error');
+    }
+  }
+  updateStatus();
+}
+
+// 对应 SKF_ECCSignData
+function doSign() {
+  log('\n===== SKF_ECCSignData SM2签名 =====');
+  if (!device.pinVerified) { log('  PIN未验证!', 'error'); return; }
+
+  if (!device.sm2KeyPair) {
+    log('  生成SM2密钥对...');
+    device.sm2KeyPair = sm2.generateKeyPairHex();
+    log('  公钥X: ' + device.sm2KeyPair.publicKey.substring(2, 66));
+    log('  公钥Y: ' + device.sm2KeyPair.publicKey.substring(66));
+  }
+
+  const data = 'Hello SKF UKEY - SM2 Sign Test';
+  const dataHex = strToHex(data);
+  const sig = sm2.doSignature(dataHex, device.sm2KeyPair.privateKey);
+
+  log('  签名数据: ' + data);
+  log('  SM2签名: ' + sig.substring(0, 32) + '...');
+  log('  验签: ' + (sm2.doVerifySignature(dataHex, sig, device.sm2KeyPair.publicKey) ? '通过 ✓' : '失败'), sm2.doVerifySignature(dataHex, sig, device.sm2KeyPair.publicKey) ? 'status' : 'error');
+}
+
+// 对应 SKF_Encrypt (SM4)
+function doEncrypt() {
+  log('\n===== SKF_Encrypt SM4加密 =====');
+  if (!device.pinVerified) { log('  PIN未验证!', 'error'); return; }
+
+  const plaintext = 'Hello SM4 Encryption Test!';
+  const plainHex = strToHex(plaintext);
+  const cipher = sm4.encrypt(plainHex, device.sm4Key);
+  const decrypted = sm4.decrypt(cipher, device.sm4Key);
+
+  log('  密钥: ' + device.sm4Key);
+  log('  明文: ' + plaintext);
+  log('  密文: ' + cipher.substring(0, 32) + '...');
+  log('  解密: ' + hexToStr(decrypted));
+  log('  加解密成功: ' + (plaintext === hexToStr(decrypted) ? '✓' : '✗'), plaintext === hexToStr(decrypted) ? 'status' : 'error');
+}
+
+// 对应 SKF_DisConnectDev
+function doDisconnect() {
+  log('\n===== SKF_DisConnectDev 断开连接 =====');
+  device.connected = false;
+  device.deviceName = null;
+  device.pinVerified = false;
+  device.pinRetries = 5;
+  device.sm2KeyPair = null;
+  log('  设备已断开', 'status');
+  updateStatus();
+}
+
+// ============ 一键完整流程 ============
+async function doFullFlow() {
+  clearOutput();
+  log('========================================', 'status');
+  log('  SKF 完整操作流程模拟', 'status');
+  log('  (对照 test_skf.c 中的步骤)', 'status');
+  log('========================================', 'status');
+
+  doEnumDev();
+  await sleep(300);
+  await doConnect();
+  await sleep(300);
+  doVerifyPIN();
+  await sleep(300);
+  doSign();
+  await sleep(300);
+  doEncrypt();
+  await sleep(300);
+
+  log('\n========================================', 'status');
+  log('  SKF C 函数 → JS 函数 对照表:', 'status');
+  log('========================================', 'status');
+  log('  SKF_EnumDev()          → enumDevices()');
+  log('  SKF_ConnectDev()       → connectDevice()');
+  log('  SKF_VerifyPIN()        → verifyPIN()');
+  log('  SKF_GenECCKeyPair()    → sm2.generateKeyPairHex()');
+  log('  SKF_ECCSignData()      → sm2.doSignature()');
+  log('  SKF_ECCVerify()        → sm2.doVerifySignature()');
+  log('  SKF_Encrypt(SM4)       → sm4.encrypt()');
+  log('  SKF_Decrypt(SM4)       → sm4.decrypt()');
+  log('  SKF_DisConnectDev()    → disconnect()');
+
+  log('\n下一步: 学习 WebUSB API，直接在前端与USB设备通信!', 'status');
+}
+
+updateStatus();
+</script>
+</body>
+</html>

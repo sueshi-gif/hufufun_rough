@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习6: RSA 签名与验签</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+pre { color: #a8d8ea; background: #0a0a1a; padding: 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>练习6: RSA 签名与验签（Web Crypto API）</h1>
+
+<p><b>为什么学这个？</b> 对应 SKF 的 SKF_RSASignData / SKF_RSAVerify。数字签名是身份认证和数据完整性验证的核心技术。</p>
+
+<div class="task">
+  <h3>任务A: RSA 密钥对生成</h3>
+  <div class="question">思考：RSA 密钥有公钥和私钥，谁用来签名？谁用来验签？为什么？</div>
+  <div class="question">思考：publicExponent 为什么通常是 [1, 0, 1]（即 65537）？不能是别的值吗？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/RsaHashedKeyGenParams</p>
+  <button onclick="runA()">生成RSA密钥对</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 签名与验签</h3>
+  <p>用私钥签名 → 用公钥验签。然后篡改消息，验证签名应该失败。</p>
+  <div class="question">思考：签名是对原始数据直接签名，还是对哈希签名？为什么？</div>
+  <div class="question">思考：RSASSA-PKCS1-v1_5 和 RSA-PSS 有什么区别？哪个更安全？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/sign</p>
+  <button onclick="runB()">签名验签</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 对照 SKF C 代码的 RSA 签名流程</h3>
+  <p>参照 test_skf.c 中的代码，用 JS 实现等价流程：</p>
+  <pre>
+  // C 代码:
+  SKF_GenRSAKeyPair(hContainer, 2048, &rsaPubKey);  // 生成密钥
+  SKF_ExportPublicKey(hContainer, TRUE, ...);         // 导出公钥
+  SKF_RSASignData(hContainer, data, len, sig, &sLen); // 签名
+  SKF_RSAVerify(hDev, &rsaPubKey, data, len, sig, sLen); // 验签
+  </pre>
+  <div class="question">思考：对比 C 和 JS 的调用方式，哪个更简单？C 的 hContainer 和 hDev 分别代表什么？</div>
+  <button onclick="runC()">模拟SKF流程</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// 辅助函数：ArrayBuffer → PEM格式
+function ab2pem(buffer, type) {
+  // TODO: 把 ArrayBuffer 转成 base64，再格式化为 PEM
+  // 提示：btoa(String.fromCharCode(...new Uint8Array(buffer)))
+  // PEM 格式：-----BEGIN xxx-----\nbase64分行(每行64字符)\n-----END xxx-----
+}
+
+// ============ 任务A: 请补全 ============
+async function runA() {
+  clear();
+  // TODO: 生成 RSA-2048 密钥对
+  // crypto.subtle.generateKey(
+  //   { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+  //     publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  //   true, ['sign', 'verify']
+  // )
+  // 然后导出公钥(exportKey 'spki')和私钥(exportKey 'pkcs8')，用 ab2pem 格式化显示
+}
+
+
+// ============ 任务B: 请补全 ============
+async function runB() {
+  clear();
+  // TODO:
+  // 1. 生成 RSA 密钥对
+  // 2. 用 privateKey 签名: crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, data)
+  // 3. 用 publicKey 验签: crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, signature, data)
+  // 4. 篡改消息后再次验签，应该失败
+}
+
+
+// ============ 任务C: 请补全 ============
+async function runC() {
+  clear();
+  // TODO: 按照下面的步骤，打印每一步的 SKF C 函数名对照
+  //
+  // [1] 生成密钥对 → 对应 SKF_GenRSAKeyPair
+  // [2] 导出公钥   → 对应 SKF_ExportPublicKey
+  // [3] 签名       → 对应 SKF_RSASignData
+  // [4] 验签       → 对应 SKF_RSAVerify
+}
+</script>
+</body>
+</html>

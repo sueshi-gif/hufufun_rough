@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习10: PEM 证书解析</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>练习10: X.509 证书解析</h1>
+
+<p><b>为什么学这个？</b> SKF 的 SKF_ExportCertificate 导出的是 X.509 数字证书。前端需要解析证书获取公钥、有效期、持有者等信息。</p>
+
+<div class="task">
+  <h3>前置: 什么是数字证书？</h3>
+  <div class="question">思考：证书和公钥是什么关系？为什么不直接传公钥，而要用证书？</div>
+  <div class="question">思考：证书里有谁的签名？这个签名保证了什么？</div>
+  <p class="link">X.509 证书结构图解：https://www.ssl.com/faqs/what-is-an-x-509-certificate/</p>
+  <p class="link">node-forge 文档：https://github.com/digitalbazaar/forge#x509</p>
+
+  <p>引入 node-forge 库：</p>
+  <code>&lt;script src="https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js"&gt;&lt;/script&gt;</code>
+</div>
+
+<div class="task">
+  <h3>任务A: 解析 PEM 格式证书</h3>
+  <p>下方有一个示例证书（PEM格式）。用 node-forge 解析出以下字段：</p>
+  <ul>
+    <li>版本 (version)</li>
+    <li>序列号 (serialNumber)</li>
+    <li>签发者 (issuer): C, O, CN</li>
+    <li>持有者 (subject): C, O, CN</li>
+    <li>有效期 (notBefore, notAfter)</li>
+    <li>签名算法</li>
+  </ul>
+  <div class="question">思考：PEM 格式的 BEGIN 和 END 之间是什么编码？（提示：Base64）</div>
+  <div class="question">思考：issuer 和 subject 相同意味着什么？（自签名证书）</div>
+  <button onclick="runA()">解析证书</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 从证书提取公钥</h3>
+  <div class="question">思考：为什么要从证书里提取公钥？SKF_ExportCertificate 之后的第一步是什么？</div>
+  <div class="question">思考：提取出的公钥可以用来做什么？（联系练习6、8学过的签名验签）</div>
+  <button onclick="runB()">提取公钥</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 验证证书有效期</h3>
+  <div class="question">思考：过期的证书意味着什么？还能用它的公钥验签吗？</div>
+  <div class="question">思考：HTTPS 网站的证书过期了，浏览器会怎样？</div>
+  <button onclick="runC()">验证有效期</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 生成自签名证书</h3>
+  <p>生成一对 RSA 密钥，然后用它创建一个自签名证书。</p>
+  <div class="question">思考：自签名证书和 CA 签发的证书有什么区别？浏览器信任哪个？</div>
+  <div class="question">思考：SKF UKEY 里的证书通常是自签名的还是 CA 签发的？</div>
+  <button onclick="runD()">生成证书</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// 测试用自签名证书
+const TEST_CERT_PEM = `-----BEGIN CERTIFICATE-----
+MIIClzCCAj2gAwIBAgIJALVVSEFKCGHIMA0GCSqGSIb3DQEBCwUAMIGHMQswCQYD
+VQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4GA1UEBxMHQmVpamluZzEMMAoG
+A1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1jZXJ0MSIwIAYJKoZIhvcNAQkB
+FhN0ZXN0QHNrZi1leGFtcGxlLmNvbTAeFw0yNDAxMDEwMDAwMDBaFw0yNTEyMzEy
+MzU5NTlaMIGHMQswCQYDVQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4GA1UE
+BxMHQmVpamluZzEMMAoGA1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1jZXJ0
+MSIwIAYJKoZIhvcNAQkBFhN0ZXN0QHNrZi1leGFtcGxlLmNvbTCBnzANBgkqhkiG
+9w0BAQEFAAOBjQAwgYkCgYEArTeX5P9eKC9bCmMcYXZQ8JXx0gJ5HM4w0oY5bHVK
++gJL0CjYEp1l/QE8P0fMNarL8vxZlPnPgKlkVmFRYjkGtj3eY3WqNvMx8FPJd7EC
++kLZ3gjGcCq7hE6l0mO2JZ8qS8Uwx3/HuNMH8jNjC+R+YaCxJGoDNDKPUGcCAwEA
+AaOBxzCBxDAdBgNVHQ4EFgQUW3MRPqXLqEYHDnYhGSxf9s6YMJ0wgYEGA1UdIwR6
+MHigUYFQpIF5MIGHMQswCQYDVQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4G
+A1UEBxMHQmVpamluZzEMMAoGA1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1j
+ZXJ0MSIwIAYJKoZIhvcNAQkBFhN0ZXN0QHNrZi1leGFtcGxlLmNvbYIJALVVSEFK
+CGHIMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADgYEAK+HC5Hp3dMfF
+ea5QG8W3YM0SYFABqFN9hRJmLMCqkLpE2YxhKqS5uB5f3MZ5xKkAMK6Pi9Gl49Fh
+a1LNpF5aEPfu8q8K5BM4uAU5Y6UrN5SM5bE5J8j2GH5h3vMDTR4q3YZRqJJqD9Lr
+u3XDua9CQ0J8XBOHHGON7a5X8QM=
+-----END CERTIFICATE-----`;
+
+// ============ 任务A: 请补全 ============
+function runA() {
+  clear();
+  // TODO:
+  // 1. forge.pki.certificateFromPem(TEST_CERT_PEM) 解析证书
+  // 2. 打印 cert.version, cert.serialNumber, cert.siginfo.algorithmOid
+  // 3. 打印 cert.issuer.getField('CN').value 等
+  // 4. 打印 cert.subject.getField('CN').value 等
+  // 5. 打印 cert.validity.notBefore, cert.validity.notAfter
+}
+
+
+// ============ 任务B: 请补全 ============
+function runB() {
+  clear();
+  // TODO:
+  // 1. 解析证书
+  // 2. cert.publicKey 获取公钥
+  // 3. forge.pki.publicKeyToPem(cert.publicKey) 转成 PEM 格式显示
+  // 4. 打印公钥位数 cert.publicKey.n.bitLength()
+}
+
+
+// ============ 任务C: 请补全 ============
+function runC() {
+  clear();
+  // TODO:
+  // 1. 解析证书
+  // 2. 获取 notBefore, notAfter
+  // 3. 与 new Date() 比较
+  // 4. 判断证书状态：尚未生效 / 有效 / 已过期
+}
+
+
+// ============ 任务D: 请补全 ============
+function runD() {
+  clear();
+  // TODO:
+  // 1. forge.pki.rsa.generateKeyPair(2048) 生成密钥对
+  // 2. forge.pki.createCertificate() 创建证书
+  // 3. 设置 cert.publicKey, cert.serialNumber, cert.validity
+  // 4. 设置 cert.setSubject() 和 cert.setIssuer()
+  // 5. cert.sign(privateKey, forge.md.sha256.create()) 签名
+  // 6. forge.pki.certificateToPem(cert) 输出 PEM
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习2: JS 模块化</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 80px; white-space: pre-wrap; margin-top: 16px; }
+code { background: #0f3460; padding: 2px 6px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>练习2: JavaScript 模块化</h1>
+
+<p><b>为什么学这个？</b> 后续我们会把 SKF 的各种操作（连接、签名、加密）拆成独立模块。</p>
+
+<div class="task">
+  <h3>说明</h3>
+  <p>由于浏览器直接打开本地文件时 ES Module 会跨域报错，这个练习需要启动一个简单的本地服务器。</p>
+  <p>在当前目录运行: <code>python -m http.server 8080</code></p>
+  <p>然后访问 <code>http://localhost:8080/index.html</code></p>
+</div>
+
+<div class="task">
+  <h3>任务A: 创建 crypto-utils.js 模块</h3>
+  <p>在同级目录创建 <code>crypto-utils.js</code>，导出以下函数：</p>
+  <ul>
+    <li><code>bytesToHex(uint8Array)</code> - 把字节数组转成十六进制字符串</li>
+    <li><code>hexToBytes(hexString)</code> - 把十六进制字符串转回字节数组</li>
+    <li><code>randomBytes(length)</code> - 生成指定长度的随机字节</li>
+  </ul>
+</div>
+
+<div class="task">
+  <h3>任务B: 创建 skf-simulator.js 模块</h3>
+  <p>模拟 SKF 的部分 API，导出：</p>
+  <ul>
+    <li><code>enumDevices()</code> - 返回模拟设备列表</li>
+    <li><code>connectDevice(name)</code> - 模拟连接（异步，500ms延迟）</li>
+    <li><code>verifyPIN(pin)</code> - 模拟PIN验证（正确PIN为 "12345678"）</li>
+    <li><code>getContainerList()</code> - 返回模拟容器列表</li>
+  </ul>
+</div>
+
+<div class="task">
+  <h3>任务C: 在 index.html 中使用模块</h3>
+  <p>用 <code>&lt;script type="module"&gt;</code> 引入上面两个模块，测试所有函数。</p>
+</div>
+
+<div id="output">输出区域（需要本地服务器运行）</div>
+
+<script type="module">
+// 这种方式需要本地服务器！直接打开文件会报 CORS 错误
+// 取消下面注释后通过 http://localhost:8080 访问
+
+/*
+import { bytesToHex, hexToBytes, randomBytes } from './crypto-utils.js';
+import { enumDevices, connectDevice, verifyPIN, getContainerList } from './skf-simulator.js';
+
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+
+log('--- 测试 crypto-utils ---');
+const rand = randomBytes(16);
+log('随机字节: ' + bytesToHex(rand));
+log('还原验证: ' + bytesToHex(hexToBytes(bytesToHex(rand))));
+log('一致: ' + (bytesToHex(rand) === bytesToHex(hexToBytes(bytesToHex(rand)))));
+
+log('\n--- 测试 skf-simulator ---');
+log('设备列表: ' + JSON.stringify(enumDevices()));
+
+const conn = await connectDevice('测试UKEY');
+log('连接结果: ' + conn);
+
+const pinOk = verifyPIN('12345678');
+log('PIN验证(正确): ' + pinOk);
+log('PIN验证(错误): ' + verifyPIN('wrong'));
+
+log('容器列表: ' + JSON.stringify(getContainerList()));
+*/
+</script>
+
+<p style="margin-top:30px; color:#666;">
+  <b>挑战:</b> 给 skf-simulator 加上会话状态管理（连接后才能调用其他方法，未连接抛出错误）。
+</p>
+</body>
+</html>

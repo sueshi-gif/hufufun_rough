@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习8: SM2 签名验签</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>练习8: SM2 国密签名验签</h1>
+
+<p><b>为什么学这个？</b> SM2 是国密椭圆曲线算法，对应 SKF 的 SKF_ECCSignData / SKF_ECCVerify。是 SKF 设备最核心的功能。</p>
+
+<div class="task">
+  <h3>前置: 引入 sm-crypto SM2</h3>
+  <code>&lt;script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm2.min.js"&gt;&lt;/script&gt;</code>
+  <p class="link">文档：https://github.com/JuneAndGreen/sm-crypto#sm2</p>
+  <div class="question">先通读 sm-crypto 的 SM2 文档，了解有哪些函数可用。</div>
+</div>
+
+<div class="task">
+  <h3>任务A: 生成 SM2 密钥对</h3>
+  <div class="question">思考：SM2 的公钥格式是什么？"04" 开头代表什么？X 和 Y 各多少字节？</div>
+  <div class="question">对照 SKF C 代码中 ECCPUBLICKEYBLOB 结构体的 BitLen、XCoordinate、YCoordinate 字段，和 JS 的输出怎么对应？</div>
+  <button onclick="runA()">生成</button>
+</div>
+
+<div class="task">
+  <h3>任务B: SM2 签名与验签</h3>
+  <div class="question">思考：sm-crypto 的签名函数需要什么参数？输入是字符串还是十六进制？</div>
+  <div class="question">思考：SM2 签名结果中 C1、C2、C3 分别代表什么？C1C3C2 和 C1C2C3 是什么？</div>
+  <div class="question">篡改消息后验签应该失败——为什么？签名保证了什么性质？</div>
+  <button onclick="runB()">签名验签</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 对比 SKF C 代码流程</h3>
+  <p>参照 test_skf.c，用 JS 实现等价的完整流程，打印 C/JS 对照。</p>
+  <div class="question">思考：C 代码中签名运算在 UKEY 硬件内完成，JS 代码在哪里运算？安全性有什么区别？</div>
+  <button onclick="runC()">完整流程对照</button>
+</div>
+
+<div class="task">
+  <h3>任务D: SM2 加密解密</h3>
+  <div class="question">思考：SM2 是非对称加密。用公钥加密还是私钥加密？解密呢？</div>
+  <div class="question">思考：非对称加密和对称加密（SM4）相比，速度有什么区别？适合加密大量数据吗？</div>
+  <button onclick="runD()">SM2加解密</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm2.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function strToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// ============ 任务A: 请补全 ============
+function runA() {
+  clear();
+  // TODO:
+  // 调用 sm2.generateKeyPairHex() 生成密钥对
+  // 打印私钥和公钥
+  // 解析公钥：04 + X(32字节/64hex) + Y(32字节/64hex)
+}
+
+
+// ============ 任务B: 请补全 ============
+function runB() {
+  clear();
+  // TODO:
+  // 1. 生成密钥对
+  // 2. sm2.doSignature(hexData, privateKey) 签名
+  // 3. sm2.doVerifySignature(hexData, signature, publicKey) 验签
+  // 4. 篡改消息后再验签
+}
+
+
+// ============ 任务C: 请补全 ============
+function runC() {
+  clear();
+  // TODO: 按 SKF 流程打印对照
+  // [1] SKF_GenECCKeyPair → sm2.generateKeyPairHex()
+  // [2] SKF_ExportPublicKey → 直接读取 publicKey
+  // [3] SKF_ECCSignData → sm2.doSignature()
+  // [4] SKF_ECCVerify → sm2.doVerifySignature()
+}
+
+
+// ============ 任务D: 请补全 ============
+function runD() {
+  clear();
+  // TODO:
+  // 1. 生成密钥对
+  // 2. sm2.doEncrypt(hexData, publicKey) 加密
+  // 3. sm2.doDecrypt(ciphertext, privateKey) 解密
+  // 4. 验证解密结果与原文一致
+}
+</script>
+</body>
+</html>

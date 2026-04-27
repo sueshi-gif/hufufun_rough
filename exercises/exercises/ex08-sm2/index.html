@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习8: SM2 签名验签</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>练习8: SM2 国密签名验签</h1>
+
+<p><b>为什么学这个？</b> SM2 是国密椭圆曲线算法，对应 SKF 的 SKF_ECCSignData / SKF_ECCVerify。这是 SKF 设备最核心的功能之一。</p>
+
+<div class="task">
+  <h3>任务A: 生成 SM2 密钥对</h3>
+  <button onclick="runA()">生成</button>
+</div>
+
+<div class="task">
+  <h3>任务B: SM2 签名与验签</h3>
+  <button onclick="runB()">签名验签</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 对比 SKF C 代码流程</h3>
+  <button onclick="runC()">完整流程对照</button>
+</div>
+
+<div class="task">
+  <h3>任务D: SM2 加密解密</h3>
+  <p>SM2 除了签名，还支持公钥加密/私钥解密。</p>
+  <button onclick="runD()">SM2加解密</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm2.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function strToHex(str) {
+  return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ============ 任务A ============
+function runA() {
+  clear();
+  log('--- SM2 密钥对生成 ---');
+
+  // sm-crypto SM2 密钥对生成
+  const keyPair = sm2.generateKeyPairHex();
+  log('私钥: ' + keyPair.privateKey);
+  log('     (' + keyPair.privateKey.length + ' hex chars = ' + (keyPair.privateKey.length * 4) + ' bits)');
+  log('公钥: ' + keyPair.publicKey);
+  log('     (' + keyPair.publicKey.length + ' hex chars = 04 + X + Y)');
+  log('     04 = 非压缩格式标识');
+  log('     X  = ' + keyPair.publicKey.substring(2, 66));
+  log('     Y  = ' + keyPair.publicKey.substring(66));
+
+  log('\n对照 SKF C代码:');
+  log('  C: ECCPUBLICKEYBLOB { BitLen=256, XCoordinate[32], YCoordinate[32] }');
+  log('  JS: { privateKey: "hex...", publicKey: "04" + X + Y }');
+}
+
+// ============ 任务B ============
+function runB() {
+  clear();
+  log('--- SM2 签名与验签 ---');
+
+  const keyPair = sm2.generateKeyPairHex();
+  const message = 'Hello SKF UKEY - SM2 Sign Test';
+  const msgHex = strToHex(message);
+
+  log('消息: ' + message);
+  log('私钥: ' + keyPair.privateKey.substring(0, 16) + '...');
+  log('公钥: ' + keyPair.publicKey.substring(0, 16) + '...');
+
+  // SM2 签名 (默认 C1C3C2 模式)
+  const signature = sm2.doSignature(msgHex, keyPair.privateKey);
+  log('\n签名: ' + signature);
+  log('签名长度: ' + signature.length + ' hex chars');
+
+  // SM2 验签
+  const verifyResult = sm2.doVerifySignature(msgHex, signature, keyPair.publicKey);
+  log('验签: ' + (verifyResult ? '通过 ✓' : '失败'));
+
+  // 篡改消息后验签
+  const tamperedHex = strToHex(message + '!');
+  const verifyResult2 = sm2.doVerifySignature(tamperedHex, signature, keyPair.publicKey);
+  log('篡改后验签: ' + (verifyResult2 ? '通过' : '失败 ✓ 正确检测到篡改'));
+}
+
+// ============ 任务C ============
+function runC() {
+  clear();
+  log('=== SM2 完整流程: SKF C代码 vs JS代码 ===\n');
+
+  // 1. 生成密钥对
+  log('[1] 生成密钥对');
+  const keyPair = sm2.generateKeyPairHex();
+  log('  C: SKF_GenECCKeyPair(hCtn, SGD_SM2_1, &eccPubKey)');
+  log('  JS: sm2.generateKeyPairHex()');
+  log('  公钥X: ' + keyPair.publicKey.substring(2, 66));
+  log('  公钥Y: ' + keyPair.publicKey.substring(66));
+
+  // 2. 签名
+  const data = 'Hello SKF UKEY - SM2 Sign Test';
+  const dataHex = strToHex(data);
+  log('\n[2] SM2签名');
+  log('  C: SKF_ECCSignData(hCtn, data, len, &sig)');
+  log('  JS: sm2.doSignature(hexData, privateKey)');
+  const sig = sm2.doSignature(dataHex, keyPair.privateKey);
+  log('  签名结果: ' + sig.substring(0, 32) + '...');
+
+  // 3. 验签
+  log('\n[3] SM2验签');
+  log('  C: SKF_ECCVerify(hDev, &eccPubKey, data, len, &sig)');
+  log('  JS: sm2.doVerifySignature(hexData, sig, publicKey)');
+  const ok = sm2.doVerifySignature(dataHex, sig, keyPair.publicKey);
+  log('  验签: ' + (ok ? 'SM2验签通过!' : '失败'));
+
+  log('\n=== 关键区别 ===');
+  log('  SKF C: 密钥存在UKEY硬件里，签名运算在硬件中完成（更安全）');
+  log('  JS:    密钥在内存中，签名在软件中完成（适合前端原型开发）');
+}
+
+// ============ 任务D ============
+function runD() {
+  clear();
+  log('--- SM2 加密解密 ---');
+
+  const keyPair = sm2.generateKeyPairHex();
+  const plaintext = '这是一条需要SM2加密的秘密消息';
+  const plainHex = strToHex(plaintext);
+
+  // SM2 加密 (C1C3C2模式)
+  const ciphertext = sm2.doEncrypt(plainHex, keyPair.publicKey);
+  log('原文: ' + plaintext);
+  log('公钥: ' + keyPair.publicKey.substring(0, 16) + '...');
+  log('密文: ' + ciphertext.substring(0, 48) + '...');
+  log('密文长度: ' + ciphertext.length + ' hex chars');
+
+  // SM2 解密
+  const decrypted = sm2.doDecrypt(ciphertext, keyPair.privateKey);
+  const decBytes = new Uint8Array(decrypted.match(/.{2}/g).map(b => parseInt(b, 16)));
+  const decText = new TextDecoder().decode(decBytes);
+  log('解密: ' + decText);
+  log('一致: ' + (plaintext === decText ? '✓' : '✗'));
+
+  log('\n对应关系:');
+  log('  SKF: SKF_ExtECCDecrypt (SM2解密)');
+  log('  JS:  sm2.doDecrypt(ciphertext, privateKey)');
+}
+</script>
+</body>
+</html>

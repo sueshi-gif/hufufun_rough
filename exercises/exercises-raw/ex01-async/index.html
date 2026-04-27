@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习1: JS 异步基础</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.hint { color: #888; font-style: italic; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 300px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 4px; }
+button:hover { background: #c81e45; }
+</style>
+</head>
+<body>
+<h1>练习1: JavaScript 异步基础</h1>
+
+<p><b>为什么学这个？</b> 调用 SKF 设备、Web Crypto API 都是异步操作。必须掌握 async/await。</p>
+
+<div class="task">
+  <h3>任务A: 写一个 delay(ms) 函数</h3>
+  <p>要求：返回一个 Promise，在 ms 毫秒后自动 resolve（不需要传值）。</p>
+  <div class="question">思考：Promise 的构造函数参数是什么？resolve 在什么时候调用？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise</p>
+
+  <p>然后用 <code>.then()</code> 链式调用：先等1秒打印"第一步"，再等1秒打印"第二步"，再等1秒打印"完成"。</p>
+  <div class="question">思考：.then() 的返回值是什么？为什么能链式调用？</div>
+  <button onclick="runTaskA()">运行任务A</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 用 async/await 改写任务A</h3>
+  <p>效果相同，但用 <code>async function</code> 和 <code>await</code> 改写。</p>
+  <div class="question">思考：await 只能在什么样的函数里使用？如果不用 async 会怎样？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Learn/JavaScript/Asynchronous/Async_await</p>
+  <button onclick="runTaskB()">运行任务B</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 模拟SKF设备连接</h3>
+  <p>写一个 <code>connectDevice(name)</code> 函数：</p>
+  <ul>
+    <li>返回 Promise</li>
+    <li>等 500ms 模拟连接延迟</li>
+    <li>如果 name 为空字符串，reject("设备名不能为空")</li>
+    <li>否则 resolve("已连接: " + name)</li>
+  </ul>
+  <div class="question">思考：reject 和 throw 有什么区别？调用者怎么捕获 reject？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/try...catch</p>
+  <input id="devName" placeholder="输入设备名（留空测试错误）">
+  <button onclick="runTaskC()">连接设备</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 并发操作</h3>
+  <p>用 <code>Promise.all</code> 同时发起 3 个延迟不同的操作，统计总耗时。</p>
+  <div class="question">思考：Promise.all 和依次 await 有什么区别？总耗时应该是多少？</div>
+  <div class="question">如果其中一个 reject 了，Promise.all 会怎样？怎么避免？（提示：Promise.allSettled）</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/all</p>
+  <button onclick="runTaskD()">并发连接</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// ============ 任务A: 请补全 ============
+function delay(ms) {
+  // TODO: 返回一个 Promise，ms 毫秒后 resolve
+}
+
+function runTaskA() {
+  clear();
+  log('--- 任务A: Promise 链式调用 ---');
+  const start = Date.now();
+
+  // TODO: 用 delay() + .then() 链式调用
+  // 提示：delay(1000).then(() => { ... }).then(() => { ... })
+}
+
+
+// ============ 任务B: 请补全 ============
+async function runTaskB() {
+  clear();
+  log('--- 任务B: async/await ---');
+  const start = Date.now();
+
+  // TODO: 用 await 改写任务A
+}
+
+
+// ============ 任务C: 请补全 ============
+function connectDevice(name) {
+  // TODO: 返回一个 Promise
+  // 提示：new Promise((resolve, reject) => { setTimeout(...) })
+}
+
+async function runTaskC() {
+  clear();
+  log('--- 任务C: 模拟设备连接 ---');
+  const name = document.getElementById('devName').value;
+
+  // TODO: 用 try/catch 调用 connectDevice
+  // 提示：try { const result = await connectDevice(name); log(result); }
+  //       catch (err) { log('错误: ' + err); }
+}
+
+
+// ============ 任务D: 请补全 ============
+async function runTaskD() {
+  clear();
+  log('--- 任务D: 并发连接 ---');
+  const start = Date.now();
+
+  // TODO: 用 Promise.all 同时发起 3 个 delay
+  // 提示：const results = await Promise.all([delay(1000), delay(500), delay(800)]);
+  //       log(`总耗时: ${Date.now() - start}ms`);
+}
+</script>
+
+<p style="margin-top:30px; color:#666;">
+  <b>额外挑战:</b> 给 connectDevice 加上重试机制——失败后自动重试，最多3次。
+  <span class="question">提示：用递归或循环 + await。每次重试前要不要等一下？</span>
+</p>
+</body>
+</html>

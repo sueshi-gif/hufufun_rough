@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习4: SHA-256 哈希</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 300px; }
+</style>
+</head>
+<body>
+<h1>练习4: SHA-256 / SHA-512 哈希（Web Crypto API）</h1>
+
+<p><b>为什么学这个？</b> 哈希是密码学基础。SKF 的 <code>SKF_Digest</code> 函数做的就是哈希。Web Crypto API 是浏览器内置的密码学接口，不需要安装任何库。</p>
+
+<div class="task">
+  <h3>任务A: 计算SHA-256</h3>
+  <p>使用 <code>crypto.subtle.digest('SHA-256', data)</code> 计算哈希值。</p>
+  <div class="question">思考：crypto.subtle.digest 的参数 data 需要什么类型？字符串行不行？</div>
+  <div class="question">思考：这个函数返回什么？是同步还是异步的？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/digest</p>
+  <input id="inputA" value="Hello SM3">
+  <button onclick="runA()">计算</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 验证雪崩效应</h3>
+  <p>输入 "Hello" 和 "Hellp"（只差一个字母），对比哈希值有多少位不同。</p>
+  <div class="question">思考：好的哈希函数，输入改变1位，输出大约改变多少比例？为什么这很重要？</div>
+  <div class="question">如果改了输入但哈希没怎么变，会有什么安全问题？</div>
+  <button onclick="runB()">验证雪崩效应</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 文件哈希</h3>
+  <p>选择一个本地文件，计算它的 SHA-256。模拟 SKF 读取文件后计算摘要。</p>
+  <div class="question">思考：文件可能很大，crypto.subtle.digest 能处理多大的文件？大文件应该怎么分块哈希？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/File/arrayBuffer</p>
+  <input type="file" id="fileInput">
+  <button onclick="runC()">计算文件哈希</button>
+</div>
+
+<div class="task">
+  <h3>任务D: HMAC 消息认证码</h3>
+  <p>用 <code>crypto.subtle.sign('HMAC', key, data)</code> 实现 HMAC。</p>
+  <div class="question">思考：哈希和 HMAC 的区别是什么？为什么 HMAC 需要"密钥"？</div>
+  <div class="question">场景：SKF 设备向服务器发送数据，怎么用 HMAC 确保数据没被篡改？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/sign</p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/generateKey</p>
+  <button onclick="runD()">计算HMAC</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function bytesToHex(buf) {
+  // 复用你练习3写的函数，或者直接实现
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ============ 任务A: 请补全 ============
+async function sha256(text) {
+  // TODO:
+  // 1. 用 TextEncoder 把 text 转成 Uint8Array
+  // 2. 调用 crypto.subtle.digest('SHA-256', data)
+  // 3. 把结果转成 hex 字符串返回
+}
+
+async function runA() {
+  clear();
+  // TODO: 调用 sha256 并打印结果
+  // 也试试 'SHA-512'，对比输出长度
+}
+
+
+// ============ 任务B: 请补全 ============
+async function runB() {
+  clear();
+  // TODO:
+  // 1. 分别计算 "Hello" 和 "Hellp" 的 SHA-256
+  // 2. 逐字符对比，统计不同的位置数量
+  // 3. 计算差异比例，应该是约50%
+}
+
+
+// ============ 任务C: 请补全 ============
+async function runC() {
+  clear();
+  // TODO:
+  // 1. 获取文件: document.getElementById('fileInput').files[0]
+  // 2. 读取内容: await file.arrayBuffer()
+  // 3. 计算哈希: crypto.subtle.digest('SHA-256', buffer)
+  // 4. 显示结果
+}
+
+
+// ============ 任务D: 请补全 ============
+async function runD() {
+  clear();
+  // TODO:
+  // 1. 生成 HMAC 密钥:
+  //    crypto.subtle.generateKey(
+  //      { name: 'HMAC', hash: 'SHA-256' }, true, ['sign', 'verify']
+  //    )
+  // 2. 签名: crypto.subtle.sign('HMAC', key, data)
+  // 3. 验证: crypto.subtle.verify('HMAC', key, signature, data)
+  // 4. 篡改数据后再验证，观察结果
+}
+</script>
+</body>
+</html>

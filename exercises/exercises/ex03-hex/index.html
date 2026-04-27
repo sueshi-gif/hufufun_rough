@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习3: ArrayBuffer 与十六进制</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+button:hover { background: #c81e45; }
+</style>
+</head>
+<body>
+<h1>练习3: ArrayBuffer 与十六进制转换</h1>
+
+<p><b>为什么学这个？</b> SKF 的所有数据（密钥、签名、密文）都是二进制。必须能在 JS 中自如处理。</p>
+
+<div class="task">
+  <h3>任务A: 手写 bytesToHex 和 hexToBytes</h3>
+  <p>不查资料，自己实现这两个函数：</p>
+  <ul>
+    <li><code>bytesToHex(Uint8Array)</code> → 十六进制字符串 (如 "0a1b2c")</li>
+    <li><code>hexToBytes(string)</code> → Uint8Array</li>
+  </ul>
+  <button onclick="runA()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 字符串与字节互转</h3>
+  <p>实现 <code>strToBytes(str)</code> 和 <code>bytesToStr(bytes)</code>。使用 TextEncoder / TextDecoder。</p>
+  <p>测试：将 "Hello SKF" 转成字节，再转回来，验证一致。</p>
+  <button onclick="runB()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 解读 SKF 的 print_hex 输出</h3>
+  <p>SKF 的 C 代码中 print_hex 输出格式如：<code>01 2345 67AB CDEF</code></p>
+  <p>写一个函数 <code>parseSkfHex(str)</code>，把这种格式的字符串解析回 Uint8Array。</p>
+  <button onclick="runC()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 拼接和切片</h3>
+  <p>模拟 SKF 的 SM2 签名结构（r || s，各32字节）：</p>
+  <ol>
+    <li>生成64字节随机数据作为"签名"</li>
+    <li>拆成前32字节(r)和后32字节(s)</li>
+    <li>再把 r 和 s 拼回去</li>
+    <li>验证拼接后与原始一致</li>
+  </ol>
+  <button onclick="runD()">运行</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// ============ 任务A ============
+function bytesToHex(bytes) {
+  // TODO: 自己实现
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  // TODO: 自己实现
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
+  }
+  return bytes;
+}
+
+function runA() {
+  clear();
+  log('--- 任务A ---');
+  const data = new Uint8Array([0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF]);
+  const hex = bytesToHex(data);
+  log('原始: ' + JSON.stringify(Array.from(data)));
+  log('转hex: ' + hex);
+  log('转回: ' + JSON.stringify(Array.from(hexToBytes(hex))));
+  log('一致: ' + (hex === bytesToHex(hexToBytes(hex))));
+}
+
+// ============ 任务B ============
+function strToBytes(str) {
+  return new TextEncoder().encode(str);
+}
+
+function bytesToStr(bytes) {
+  return new TextDecoder().decode(bytes);
+}
+
+function runB() {
+  clear();
+  log('--- 任务B ---');
+  const original = 'Hello SKF 智能密码钥匙';
+  const bytes = strToBytes(original);
+  log('原文: ' + original);
+  log('字节: ' + bytesToHex(bytes));
+  log('还原: ' + bytesToStr(bytes));
+  log('一致: ' + (original === bytesToStr(bytes)));
+}
+
+// ============ 任务C ============
+function parseSkfHex(str) {
+  const cleaned = str.replace(/\s+/g, '');
+  return hexToBytes(cleaned);
+}
+
+function runC() {
+  clear();
+  log('--- 任务C ---');
+  const skfOutput = '01 2345 67AB CDEF';
+  const parsed = parseSkfHex(skfOutput);
+  log('输入: "' + skfOutput + '"');
+  log('解析: ' + JSON.stringify(Array.from(parsed)));
+  log('hex:  ' + bytesToHex(parsed));
+}
+
+// ============ 任务D ============
+function runD() {
+  clear();
+  log('--- 任务D: SM2签名结构模拟 ---');
+  const sig = new Uint8Array(64);
+  crypto.getRandomValues(sig);
+  log('完整签名: ' + bytesToHex(sig));
+
+  const r = sig.slice(0, 32);
+  const s = sig.slice(32, 64);
+  log('r: ' + bytesToHex(r));
+  log('s: ' + bytesToHex(s));
+
+  const combined = new Uint8Array(64);
+  combined.set(r, 0);
+  combined.set(s, 32);
+  log('拼接: ' + bytesToHex(combined));
+  log('一致: ' + (bytesToHex(sig) === bytesToHex(combined)));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习3: ArrayBuffer 与十六进制</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>练习3: ArrayBuffer 与十六进制转换</h1>
+
+<p><b>为什么学这个？</b> SKF 的所有数据（密钥、签名、密文）都是二进制。密码学编程的核心就是处理字节。</p>
+
+<div class="task">
+  <h3>任务A: 手写 bytesToHex 和 hexToBytes</h3>
+  <p>不查资料，自己实现这两个核心函数：</p>
+  <ul>
+    <li><code>bytesToHex(Uint8Array)</code> → 字符串，如 <code>"0a1b2c"</code></li>
+    <li><code>hexToBytes(string)</code> → Uint8Array</li>
+  </ul>
+  <div class="question">思考：一个字节是8位，为什么需要两个十六进制字符表示？</div>
+  <div class="question">parseInt("ff", 16) 的结果是什么类型？为什么 Uint8Array 能直接存？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/parseInt</p>
+  <button onclick="runA()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 字符串与字节互转</h3>
+  <p>实现 <code>strToBytes(str)</code> 和 <code>bytesToStr(bytes)</code>。</p>
+  <div class="question">思考：英文字符占几个字节？中文字符呢？（试试 "你好" 有多长）</div>
+  <div class="question">为什么密码学中通常用 hex 而不是 Base64 来表示密钥？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/TextEncoder</p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/TextDecoder</p>
+  <button onclick="runB()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 解读 SKF 的 print_hex 输出</h3>
+  <p>SKF 的 C 代码输出的十六进制格式可能有空格：<code>01 2345 67AB CDEF</code></p>
+  <p>写一个函数 <code>parseSkfHex(str)</code>，把这种格式解析回 Uint8Array。</p>
+  <div class="question">思考：正则表达式 /\s+/g 能做什么？为什么需要先清理空格？</div>
+  <button onclick="runC()">运行</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 拼接和切片（模拟 SM2 签名结构）</h3>
+  <p>SM2 签名由 r 和 s 两部分组成，各 32 字节（256位），存储格式为 <code>r || s</code>（共64字节）。</p>
+  <ol>
+    <li>生成64字节随机数据作为"签名"</li>
+    <li>拆成前32字节(r)和后32字节(s)</li>
+    <li>再把 r 和 s 拼回64字节</li>
+    <li>验证拼接后与原始一致</li>
+  </ol>
+  <div class="question">思考：Uint8Array.slice() 返回的是新数组还是原数组的引用？</div>
+  <div class="question">Uint8Array.set() 怎么用？如何指定偏移量？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array</p>
+  <button onclick="runD()">运行</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// ============ 任务A: 请补全 ============
+function bytesToHex(bytes) {
+  // TODO: 遍历 bytes，每个元素转成两位十六进制字符串，拼接返回
+}
+
+function hexToBytes(hex) {
+  // TODO: 每两个字符为一组，parseInt 转成数字，存入 Uint8Array
+}
+
+function runA() {
+  clear();
+  // TODO: 测试你的函数
+  // 用 new Uint8Array([0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF]) 测试
+  // 验证 hexToBytes(bytesToHex(data)) 和原数据一致
+}
+
+
+// ============ 任务B: 请补全 ============
+function strToBytes(str) {
+  // TODO: 用 TextEncoder
+}
+
+function bytesToStr(bytes) {
+  // TODO: 用 TextDecoder
+}
+
+function runB() {
+  clear();
+  // TODO: 测试 "Hello SKF 智能密码钥匙" 的编解码
+  // 观察中文字符占多少字节
+}
+
+
+// ============ 任务C: 请补全 ============
+function parseSkfHex(str) {
+  // TODO: 先去除所有空白字符，再调用 hexToBytes
+  // 提示：str.replace(/\s+/g, '')
+}
+
+function runC() {
+  clear();
+  // TODO: 用 "01 2345 67AB CDEF" 测试
+}
+
+
+// ============ 任务D: 请补全 ============
+function runD() {
+  clear();
+  // TODO:
+  // 1. new Uint8Array(64), 用 crypto.getRandomValues() 填充
+  // 2. .slice(0, 32) 取 r, .slice(32, 64) 取 s
+  // 3. new Uint8Array(64), 用 .set() 分别填入 r 和 s
+  // 4. 比较拼接结果和原始数据
+}
+</script>
+</body>
+</html>

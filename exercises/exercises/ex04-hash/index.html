@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习4: SHA-256 哈希</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+button:hover { background: #c81e45; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 300px; }
+</style>
+</head>
+<body>
+<h1>练习4: SHA-256 / SHA-512 哈希（Web Crypto API）</h1>
+
+<p><b>为什么学这个？</b> 哈希是密码学基础。SKF 的 SKF_Digest 函数做的是同样的事。Web Crypto API 是浏览器内置的密码学接口。</p>
+
+<div class="task">
+  <h3>任务A: 计算SHA-256</h3>
+  <p>使用 <code>crypto.subtle.digest('SHA-256', data)</code> 计算哈希值。</p>
+  <input id="inputA" value="Hello SM3">
+  <button onclick="runA()">计算</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 哈希不可逆验证</h3>
+  <p>验证：修改一个字符，哈希完全不同。</p>
+  <button onclick="runB()">验证雪崩效应</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 文件哈希</h3>
+  <p>选择一个本地文件，计算它的 SHA-256 哈希。（模拟 SKF 读取文件后计算摘要）</p>
+  <input type="file" id="fileInput">
+  <button onclick="runC()">计算文件哈希</button>
+</div>
+
+<div class="task">
+  <h3>任务D: HMAC 消息认证</h3>
+  <p>用 <code>crypto.subtle.sign('HMAC', key, data)</code> 实现消息认证码。</p>
+  <p>场景：SKF 设备发送数据时，用HMAC确保数据未被篡改。</p>
+  <button onclick="runD()">计算HMAC</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+function bytesToHex(buf) {
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256(text) {
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return bytesToHex(hash);
+}
+
+// ============ 任务A ============
+async function runA() {
+  clear();
+  const text = document.getElementById('inputA').value;
+  log('输入: ' + text);
+  log('SHA-256: ' + await sha256(text));
+
+  // 也试试 SHA-512
+  const data = new TextEncoder().encode(text);
+  const h512 = await crypto.subtle.digest('SHA-512', data);
+  log('SHA-512: ' + bytesToHex(h512));
+}
+
+// ============ 任务B ============
+async function runB() {
+  clear();
+  log('--- 雪崩效应验证 ---');
+  const a = 'Hello';
+  const b = 'Hellp'; // 只改一个字母
+  const ha = await sha256(a);
+  const hb = await sha256(b);
+
+  log('"Hello" => ' + ha);
+  log('"Hellp" => ' + hb);
+
+  let diff = 0;
+  for (let i = 0; i < ha.length; i++) {
+    if (ha[i] !== hb[i]) diff++;
+  }
+  log(`不同字符数: ${diff}/${ha.length} (${(diff/ha.length*100).toFixed(1)}%)`);
+  log('结论: 改1个字符，约50%的哈希位发生变化 ✓');
+}
+
+// ============ 任务C ============
+async function runC() {
+  clear();
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) { log('请先选择文件'); return; }
+
+  log('文件: ' + file.name + ' (' + file.size + ' bytes)');
+  const buf = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  log('SHA-256: ' + bytesToHex(hash));
+}
+
+// ============ 任务D ============
+async function runD() {
+  clear();
+  log('--- HMAC 消息认证码 ---');
+  const message = '这是一条来自SKF设备的消息';
+
+  // 生成HMAC密钥
+  const key = await crypto.subtle.generateKey(
+    { name: 'HMAC', hash: 'SHA-256' },
+    true,
+    ['sign', 'verify']
+  );
+
+  const data = new TextEncoder().encode(message);
+  const signature = await crypto.subtle.sign('HMAC', key, data);
+  log('消息: ' + message);
+  log('HMAC: ' + bytesToHex(signature));
+
+  // 验证
+  const valid = await crypto.subtle.verify('HMAC', key, signature, data);
+  log('验证: ' + (valid ? '通过 ✓' : '失败 ✗'));
+
+  // 篡改消息后验证
+  const tampered = new TextEncoder().encode(message + '篡改');
+  const valid2 = await crypto.subtle.verify('HMAC', key, signature, tampered);
+  log('篡改后验证: ' + (valid2 ? '通过' : '失败 ✓ 正确检测到篡改'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习2: JS 模块化</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 80px; white-space: pre-wrap; margin-top: 16px; }
+code { background: #0f3460; padding: 2px 6px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>练习2: JavaScript 模块化</h1>
+
+<p><b>为什么学这个？</b> 后续我们会把 SKF 的各种操作（连接、签名、加密）拆成独立模块。模块化是项目组织的基础。</p>
+
+<div class="task">
+  <h3>前置说明</h3>
+  <p>ES Module 通过 <code>&lt;script type="module"&gt;</code> 使用，但<strong>需要本地服务器</strong>（直接双击打开文件会报 CORS 错误）。</p>
+  <div class="question">思考：为什么浏览器不允许本地文件使用 ES Module？这和安全性有什么关系？</div>
+  <p>启动方式：在当前目录运行 <code>python -m http.server 8080</code>，然后访问 <code>http://localhost:8080/index.html</code></p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Modules</p>
+</div>
+
+<div class="task">
+  <h3>任务A: 创建 crypto-utils.js 模块</h3>
+  <p>在同级目录创建 <code>crypto-utils.js</code>，用 <code>export</code> 导出以下函数：</p>
+  <ul>
+    <li><code>bytesToHex(uint8Array)</code> — 字节数组 → 十六进制字符串 (如 <code>[0x0A, 0x1B]</code> → <code>"0a1b"</code>)</li>
+    <li><code>hexToBytes(hexString)</code> — 十六进制字符串 → Uint8Array</li>
+    <li><code>randomBytes(length)</code> — 生成指定长度的随机字节</li>
+  </ul>
+
+  <div class="question">思考：export 和 export default 有什么区别？import 时写法有什么不同？</div>
+  <div class="question">randomBytes 应该用什么生成随机数？Math.random() 安全吗？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/Crypto/getRandomValues</p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/export</p>
+</div>
+
+<div class="task">
+  <h3>任务B: 创建 skf-simulator.js 模块</h3>
+  <p>模拟 SKF 的部分 API，导出：</p>
+  <ul>
+    <li><code>enumDevices()</code> — 返回模拟设备列表（同步）</li>
+    <li><code>connectDevice(name)</code> — 模拟连接（异步，500ms延迟）</li>
+    <li><code>verifyPIN(pin)</code> — 模拟PIN验证（正确PIN为 "12345678"）</li>
+    <li><code>getContainerList()</code> — 返回模拟容器列表</li>
+  </ul>
+
+  <div class="question">思考：连接后才能调用其他方法。怎么实现这个状态管理？（未连接时调用其他方法应该报错）</div>
+  <div class="question">connectDevice 为什么设计成异步的？现实中的设备连接呢？</div>
+</div>
+
+<div class="task">
+  <h3>任务C: 在 index.html 中使用模块</h3>
+  <p>用 <code>&lt;script type="module"&gt;</code> 引入上面两个模块，测试所有函数。</p>
+
+  <div class="question">思考：为什么 <code>type="module"</code> 的 script 标签中的代码默认是严格模式？</div>
+  <div class="question">import 的路径可以用 <code>./</code> 或 <code>../</code> 吗？不写会怎样？</div>
+</div>
+
+<div id="output">输出区域（需要本地服务器运行后才能看到结果）</div>
+
+<script type="module">
+// TODO: 引入你写的模块，测试每个函数
+// import { bytesToHex, hexToBytes, randomBytes } from './crypto-utils.js';
+// import { enumDevices, connectDevice, verifyPIN, getContainerList } from './skf-simulator.js';
+
+// 提示：
+// 1. 先在同级目录创建 crypto-utils.js 和 skf-simulator.js
+// 2. 取消上面的 import 注释
+// 3. 编写测试代码
+// 4. 启动本地服务器后访问
+</script>
+
+<p style="margin-top:30px; color:#666;">
+  <b>额外挑战:</b> 给 skf-simulator 加上 <code>disconnect()</code> 方法，断开后所有方法不可用。
+  <br>再加一个 <code>getBlockchainPIN()</code> 返回当前重试剩余次数。
+</p>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "hufudun-frontend",
+  "version": "0.1.0",
+  "description": "虎符盾前端 — 基于 postscript_v1 设计语言",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "serve": "npx serve . -p 3000"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.44.0",
+    "serve": "^14.2.3"
+  }
+}

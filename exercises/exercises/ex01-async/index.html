@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习1: JS 异步基础</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.hint { color: #0f3460; background: #0f3460; padding: 2px 6px; border-radius: 3px; cursor: pointer; }
+.hint:hover { color: #a8d8ea; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 4px; }
+button:hover { background: #c81e45; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 300px; }
+</style>
+</head>
+<body>
+<h1>练习1: JavaScript 异步基础</h1>
+
+<p><b>为什么学这个？</b> 调用 SKF 设备、Web Crypto API 都是异步操作。必须掌握 async/await。</p>
+
+<div class="task">
+  <h3>任务A: Promise 链式调用</h3>
+  <p>补全函数 <code>delay(ms)</code>，返回一个在 ms 毫秒后 resolve 的 Promise。</p>
+  <p>然后用 .then() 链式调用：先等1秒打印"第一步"，再等1秒打印"第二步"，再等1秒打印"完成"。</p>
+  <button onclick="runTaskA()">运行任务A</button>
+</div>
+
+<div class="task">
+  <h3>任务B: async/await 改写</h3>
+  <p>用 async/await 改写任务A，效果相同但代码更简洁。</p>
+  <button onclick="runTaskB()">运行任务B</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 模拟SKF设备连接</h3>
+  <p>写一个 <code>connectDevice(name)</code> 函数：</p>
+  <ul>
+    <li>返回 Promise</li>
+    <li>等 500ms 模拟连接延迟</li>
+    <li>如果 name 为空字符串，reject("设备名不能为空")</li>
+    <li>否则 resolve("已连接: " + name)</li>
+  </ul>
+  <input id="devName" placeholder="输入设备名（留空测试错误）">
+  <button onclick="runTaskC()">连接设备</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 并发操作</h3>
+  <p>用 <code>Promise.all</code> 同时连接 3 个设备（每个延迟不同），统计总耗时。</p>
+  <button onclick="runTaskD()">并发连接</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// ============ 任务A: 请补全 ============
+function delay(ms) {
+  // TODO: 返回一个 Promise，ms 毫秒后 resolve
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function runTaskA() {
+  clear();
+  log('--- 任务A: Promise 链式调用 ---');
+  const start = Date.now();
+
+  // TODO: 用 .then() 链式调用，依次等1秒打印
+  delay(1000)
+    .then(() => { log(`第一步 (${Date.now() - start}ms)`); return delay(1000); })
+    .then(() => { log(`第二步 (${Date.now() - start}ms)`); return delay(1000); })
+    .then(() => { log(`完成 (${Date.now() - start}ms)`); });
+}
+
+// ============ 任务B: 请补全 ============
+async function runTaskB() {
+  clear();
+  log('--- 任务B: async/await ---');
+  const start = Date.now();
+
+  // TODO: 用 await 改写
+  await delay(1000);
+  log(`第一步 (${Date.now() - start}ms)`);
+  await delay(1000);
+  log(`第二步 (${Date.now() - start}ms)`);
+  await delay(1000);
+  log(`完成 (${Date.now() - start}ms)`);
+}
+
+// ============ 任务C: 请补全 ============
+function connectDevice(name) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (!name) {
+        reject('设备名不能为空');
+      } else {
+        resolve('已连接: ' + name);
+      }
+    }, 500);
+  });
+}
+
+async function runTaskC() {
+  clear();
+  log('--- 任务C: 模拟设备连接 ---');
+  const name = document.getElementById('devName').value;
+
+  try {
+    const result = await connectDevice(name);
+    log('成功: ' + result);
+  } catch (err) {
+    log('错误: ' + err);
+  }
+}
+
+// ============ 任务D: 请补全 ============
+async function runTaskD() {
+  clear();
+  log('--- 任务D: 并发连接 ---');
+  const start = Date.now();
+
+  const devices = ['设备A', '设备B', '设备C'];
+  const delays = [1000, 500, 800];
+
+  // TODO: 用 Promise.all 同时连接
+  const promises = devices.map((dev, i) =>
+    new Promise(resolve => setTimeout(() => resolve(dev), delays[i]))
+  );
+
+  const results = await Promise.all(promises);
+  log(`全部连接完成 (${Date.now() - start}ms):`);
+  results.forEach(r => log('  - ' + r));
+}
+</script>
+
+<p style="margin-top:30px; color:#666;">
+  <b>挑战:</b> 试着给 connectDevice 加上重试机制（失败后自动重试3次）。
+</p>
+</body>
+</html>

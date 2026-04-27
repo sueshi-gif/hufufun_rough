@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="UTF-8">
+	<!-- import CSS -->
+	<link rel="stylesheet" href="./css/index.css">
+	<style>
+		.ad-fixed {
+			height: 100%;
+			position: fixed;
+			/* 设置悬浮 */
+			left: 0;
+			top: 0;
+			bottom: 0;
+			z-index: 1000;
+			/* 确保导航菜单在其他内容之上 */
+			overflow-y: auto;
+			/* 滚动条 */
+		}
+	</style>
+</head>
+
+<body>
+	<div id="app">
+		<div style="width: 1000px;margin: 0 auto;padding-bottom: 200px;">
+			<div style="font-size: 30px; padding-bottom: 20px;">
+				UKey中间件接口测试
+			</div>
+			<!-- 导航 -->
+			<el-row class="tac">
+				<el-col :span="6">
+					<h5>http接口</h5>
+					<el-menu default-active="2" class="el-menu-vertical-demo" @open="handleOpen" @close="handleClose">
+						<el-submenu index="1">
+							<template slot="title">
+								<i class="el-icon-tickets"></i>
+								<span>设备信息</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item index="1-1" @click="scrollTo('ukey-info')">获取序列号</el-menu-item>
+								<el-menu-item index="1-2" @click="scrollTo('ukey-info')">获取版本号</el-menu-item>
+							</el-menu-item-group>
+						</el-submenu>
+						<el-submenu index="2">
+							<template slot="title">
+								<i class="el-icon-user"></i>
+								<span>读写用户名</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item index="2-1" @click="scrollTo('username')">写入用户名</el-menu-item>
+								<el-menu-item index="2-2" @click="scrollTo('username')">读取用户名</el-menu-item>
+							</el-menu-item-group>
+						</el-submenu>
+						<el-submenu index="3">
+							<template slot="title">
+								<i class="el-icon-key"></i>
+								<span>密码服务</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item-group title="硬件随机数">
+									<el-menu-item index="3-1" @click="scrollTo('random')">生成随机数</el-menu-item>
+								</el-menu-item-group>
+
+								<el-menu-item-group title="RSA运算">
+									<el-menu-item index="3-2" @click="scrollTo('pub-export')">导出RSA公钥</el-menu-item>
+									<el-menu-item index="3-3" @click="scrollTo('signature')">计算RSA签名</el-menu-item>
+									<el-menu-item index="3-4" @click="scrollTo('verify')">验证RSA签名</el-menu-item>
+								</el-menu-item-group>
+								<el-menu-item-group title="SM2运算">
+									<el-menu-item index="3-5" @click="scrollTo('pub-export')">导出SM2公钥</el-menu-item>
+									<el-menu-item index="3-6" @click="scrollTo('signature')">计算SM2签名</el-menu-item>
+									<el-menu-item index="3-7" @click="scrollTo('verify')">验证SM2签名</el-menu-item>
+								</el-menu-item-group>
+								<el-menu-item-group title="哈希运算">
+									<el-menu-item index="3-8" @click="scrollTo('hash')">哈希摘要运算</el-menu-item>
+								</el-menu-item-group>
+								<!-- <el-menu-item-group title="SM4运算">
+									<el-menu-item index="3-9" @click="scrollTo('pub-export')">预置SM4密钥</el-menu-item>
+									<el-menu-item index="3-10" @click="scrollTo('pub-export')">更新SM4密钥</el-menu-item>
+									<el-menu-item index="3-11" @click="scrollTo('pub-export')">删除SM4密钥</el-menu-item>
+									<el-menu-item index="3-12" @click="scrollTo('pub-export')">SM4加密</el-menu-item>
+									<el-menu-item index="3-13" @click="scrollTo('pub-export')">SM4解密</el-menu-item>
+									<el-menu-item index="3-14" @click="scrollTo('pub-export')">SM4加密2</el-menu-item>
+									<el-menu-item index="3-15" @click="scrollTo('pub-export')">SM4解密2</el-menu-item>
+								</el-menu-item-group> -->
+								<el-menu-item-group title="MAC运算">
+									<el-menu-item index="3-16" @click="scrollTo('hmac')">生成mac</el-menu-item>
+									<el-menu-item index="3-17" @click="scrollTo('hmac')">生成hmac</el-menu-item>
+									<el-menu-item index="3-18" @click="scrollTo('hmac')">验证hmac</el-menu-item>
+								</el-menu-item-group>
+								<el-menu-item-group title="会话加密">
+									<el-menu-item index="3-19" @click="scrollTo('pub-export')">加密会话</el-menu-item>
+									<el-menu-item index="3-20" @click="scrollTo('pub-export')">解密会话</el-menu-item>
+								</el-menu-item-group>
+							</el-menu-item-group>
+						</el-submenu>
+						<el-submenu index="4">
+							<template slot="title">
+								<i class="el-icon-document-copy"></i>
+								<span>内容存储</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item-group title="键值对">
+									<el-menu-item index="4-1" @click="scrollTo('key-value')">写入</el-menu-item>
+									<el-menu-item index="4-2" @click="scrollTo('key-value')">读取</el-menu-item>
+									<el-menu-item index="4-3" @click="scrollTo('key-value')">删除</el-menu-item>
+									<el-menu-item index="4-4" @click="scrollTo('key-value')">获取列表</el-menu-item>
+								</el-menu-item-group>
+								<!-- <el-menu-item-group title="文件读写">
+									<el-menu-item index="4-5" @click="scrollTo('pub-export')">写入文件</el-menu-item>
+									<el-menu-item index="4-6" @click="scrollTo('pub-export')">读取文件</el-menu-item>
+								</el-menu-item-group> -->
+							</el-menu-item-group>
+						</el-submenu>
+						<el-submenu index="5">
+							<template slot="title">
+								<i class="el-icon-medal"></i>
+								<span>数字证书</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item index="5-1" @click="scrollTo('enum-container')">获取容器列表</el-menu-item>
+								<el-menu-item index="5-2" @click="scrollTo('enum-cert')">获取证书列表</el-menu-item>
+								<el-menu-item index="5-3" @click="scrollTo('pub-export')">导出签名公钥</el-menu-item>
+								<el-menu-item index="5-4" @click="scrollTo('cert-import')">导入证书</el-menu-item>
+								<el-menu-item index="5-5" @click="scrollTo('cert-export')">导出证书</el-menu-item>
+							</el-menu-item-group>
+						</el-submenu>
+						<el-submenu index="6">
+							<template slot="title">
+								<i class="el-icon-wind-power"></i>
+								<span>访问控制</span>
+							</template>
+							<el-menu-item-group>
+								<el-menu-item-group title="PIN管理">
+									<el-menu-item index="6-1" @click="scrollTo('verify-pin')">验证PIN</el-menu-item>
+									<el-menu-item index="6-2" @click="scrollTo('modify-pin')">修改PIN</el-menu-item>
+									<el-menu-item index="6-3" @click="scrollTo('gen-usercode')">生成挑战码</el-menu-item>
+									<el-menu-item index="6-4" @click="scrollTo('unblock-pin')">解锁</el-menu-item>
+								</el-menu-item-group>
+								<!-- <el-menu-item-group title="机器码">
+									<el-menu-item index="6-5" @click="scrollTo('pub-export')">存储机器码</el-menu-item>
+									<el-menu-item index="6-6" @click="scrollTo('pub-export')">验证机器码</el-menu-item>
+								</el-menu-item-group> -->
+							</el-menu-item-group>
+						</el-submenu>
+					</el-menu>
+				</el-col>
+				<!-- 导航 结束-->
+				<el-col :span="18" class="if-list">
+					<el-backtop></el-backtop>
+					<el-card style="margin-bottom: 20px;" id="ukey-info">
+						<div slot="header">
+							<span>基本信息</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="value" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option v-for="item in options" :key="item.value" :label="item.label"
+											:value="item.value">
+										</el-option>
+									</el-select>
+								</el-col>
+								<el-col :span="18">
+									<el-button type="primary" @click="getSerialNumber">获取UKey编号</el-button>
+									<el-button type="primary" style="margin-left: 10px;" @click="GetVersion">获取中间件版本号
+									</el-button>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="username">
+						<div slot="header">
+							<span>读写用户名</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input v-model="getUserName.v1" placeholder="用户名">
+									</el-input>
+								</el-col>
+
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="GetUserName">读取</el-button>
+									<el-button type="primary" @click="WriteUserName">写入</el-button>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="random">
+						<div slot="header">
+							<span>生成随机数</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input v-model="genRandom.v1" placeholder="">
+									</el-input>
+								</el-col>
+
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="GenRandom">生成</el-button>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="signature">
+						<div slot="header">
+							<span>签名</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="signType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="ECC" label="ECC" value="ECC"></el-option>
+										<el-option key="ExternalECC" label="外部ECC" value="ExternalECC"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;" v-show="signType=='ExternalECC'">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getSignData.v3" placeholder="外部ECC公钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;" v-show="signType=='ExternalECC'">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getSignData.v4" placeholder="外部ECC私钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getSignData.v1" placeholder="签名原文">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="GetSignData">签名</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getSignData.v2"
+										placeholder="签名"></el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="verify">
+						<div slot="header">
+							<span>公钥验签</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="signType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="ECC" label="ECC" value="ECC"></el-option>
+										<el-option key="ExternalECC" label="外部ECC" value="ExternalECC"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;" v-show="signType=='ExternalECC'">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getSignData.v3" placeholder="外部ECC公钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getRSAVerify.v1" placeholder="随机数">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="getRSAVerify.v2" placeholder="签名">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="GetRSAVerify">验签</el-button>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="export-pub">
+						<div slot="header">
+							<span>导出签名公钥</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="exportType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="ECC" label="ECC" value="ECC"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="exportRSAPublicKey.v1" placeholder="公钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="ExportRSAPublicKey">导出公钥</el-button>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+
+					<el-card style="margin-bottom: 20px;" id="hash">
+						<div slot="header">
+							<span>哈希摘要运算</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="hash.algType" placeholder="请选择算法类型"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="0" label="SM3" value="SM3"></el-option>
+										<el-option key="1" label="SHA1" value="SHA1"></el-option>
+										<el-option key="2" label="SHA256" value="SHA256"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="hash.data" placeholder="明文">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="hash.flag" placeholder="请选择输出类型（flag）"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="0" label="多组计算" value="0"></el-option>
+										<el-option key="1" label="单组计算" value="1"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="Hash">计算</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="hash.result" placeholder="摘要">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="hmac">
+						<div slot="header">
+							<span>Mac校验</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="hashVerify.v1" placeholder="明文">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="hashVerifyFlagType" placeholder="请选择输出类型（flag）"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="0" label="多组计算" value="0"></el-option>
+										<el-option key="1" label="单组计算" value="1"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="HashVerify">计算</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="hashVerify.v2" placeholder="摘要">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+
+					<el-card style="margin-bottom: 20px;" id="key-value">
+						<div slot="header">
+							<span>写入Key和Value键值对</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 40px;">
+								<el-col :span="8" style="padding-right: 20px;">
+									<el-input v-model="writeKeyValue.v1" placeholder="Key">
+									</el-input>
+								</el-col>
+								<el-col :span="8" style="padding-right: 20px;">
+									<el-input v-model="writeKeyValue.v2" placeholder="Value">
+									</el-input>
+								</el-col>
+								<el-col :span="8" style="padding-right: 20px;">
+									<el-button type="primary" @click="WriteKeyValue">写入</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="3" style="margin-right: 10px;">
+									<el-button type="primary" @click="ListKey">获取KV列表</el-button>
+								</el-col>
+								<el-col :span="3">
+									<el-button type="primary" plain @click="ListKey">刷新</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-table :data="listKey" border stripe style="width: 100%">
+										<el-table-column prop="v1" label="Key">
+										</el-table-column>
+										<el-table-column prop="v2" label="Value">
+										</el-table-column>
+										<el-table-column align="center" label="操作" width="180">
+											<template slot-scope="scope">
+												<el-button type="danger" size="small"
+													@click="DeleteKey(scope.row.v1)">删除</el-button>
+											</template>
+										</el-table-column>
+									</el-table>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="enum-container">
+						<div slot="header">
+							<span>枚举容器</span>
+							<p style="color:darkgrey;font-size:16px;">获取指定应用内的所有容器</p>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="3" style="margin-right: 10px;">
+									<el-button type="primary" @click="ListContainer">获取容器</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-table :data="listContainer" border stripe style="width: 100%">
+										<el-table-column prop="name">
+										</el-table-column>
+									</el-table>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="enum-cert">
+						<div slot="header">
+							<span>枚举证书</span>
+							<p style="color:darkgrey;font-size:16px;">获取指定应用内的所有证书</p>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="3" style="margin-right: 10px;">
+									<el-button type="primary" @click="ListCert">获取证书</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-table :data="listCert" border stripe style="width: 100%">
+										<el-table-column prop="containerName" label="容器名">
+										</el-table-column>
+										<el-table-column prop="containerType" label="容器类型">
+										</el-table-column>
+										<el-table-column prop="encrypt" label="加密证书">
+										</el-table-column>
+										<el-table-column prop="sign" label="签名证书">
+										</el-table-column>
+									</el-table>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="cert-import">
+						<div slot="header">
+							<span>证书导入</span>
+							<p style="color:darkgrey;font-size:16px;">证书格式为x509标准,可以是DER二进制,也可以为导入经过base64转码后的字符串</p>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="algType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="SM2" label="SM2" value="SM2"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="useType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="签名" value="Sign"></el-option>
+										<el-option key="ECC" label="加密" value="Encrypt"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="importOfCert"
+										placeholder="签名证书:证书格式为x509标准">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="importCert.EncryptKey"
+										placeholder="使用对称密钥加密后的私钥(RSA符合pkcs1,sm2为私钥大数)">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="importCert.WrappedKey"
+										placeholder="签名公钥加密后的对称密钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="importCert.EncryptCert"
+										placeholder="加密证书:证书格式为x509标准">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="ImportCert">导入证书</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="importCert.v1" placeholder="执行结果">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="cert-export">
+						<div slot="header">
+							<span>证书导出</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="exportCert.algType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="SM2" label="SM2" value="SM2"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="exportCert.useType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="签名" value="Sign"></el-option>
+										<el-option key="ECC" label="加密" value="Encrypt"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom:20px;">
+								<el-col :span="12">
+									<el-select v-model="exportCert.containerName" placeholder="请选择">
+										<el-option v-for="item in listContainer" :key="item.name" :label="item.name"
+											:value="item.name">
+										</el-option>
+									</el-select>
+								</el-col>
+								<el-col :span="6">
+									<el-button type="primary" @click="ListContainer">获取容器</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="ExportCert">导出证书</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="exportOfCert" placeholder="证书">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card style="margin-bottom: 20px;" id="pub-export">
+						<div slot="header">
+							<span>公钥导出</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="algType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="RSA" value="RSA"></el-option>
+										<el-option key="SM2" label="SM2" value="SM2"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="useType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="RSA" label="签名" value="Sign"></el-option>
+										<el-option key="ECC" label="加密" value="Encrypt"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="ExportPubKey">导出公钥</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="exportOfKey" placeholder="公钥">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="verify-pin" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>验证PIN</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="verifyPIN.PIN" placeholder="PIN">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="VerifyPIN">验证PIN</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="verifyPIN.result" placeholder="结果">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="modify-pin" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>修改PIN</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="changePIN.PIN" placeholder="旧PIN">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="changePIN.newPIN" placeholder="新PIN">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="ChangePIN">修改PIN</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="changePIN.result" placeholder="结果">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="gen-usercode" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>解锁PIN（第一步生成挑战码）</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="GenerateUserCode">生成挑战码</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="genUserCode.result" placeholder="结果">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="unblock-pin" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>解锁PIN（第二步解锁）</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="unblockPIN.code" placeholder="挑战码">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="unblockPIN.data" placeholder="应答码">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="UnblockPIN">解锁</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="unblockPIN.result" placeholder="结果">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="encrypt-session" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>加密会话</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="encryptSession.algType" placeholder="请选择"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="sm4-128-ecb" label="sm4-128-ecb"
+											value="sm4-128-ecb"></el-option>
+										<el-option key="aes-128-ecb" label="aes-128-ecb"
+											value="aes-128-ecb"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom:20px;">
+								<el-col :span="12">
+									<el-select v-model="encryptSession.containerName" placeholder="请选择">
+										<el-option v-for="item in listContainer" :key="item.name" :label="item.name"
+											:value="item.name">
+										</el-option>
+									</el-select>
+								</el-col>
+								<el-col :span="6">
+									<el-button type="primary" @click="ListContainer">获取容器</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="encryptSession.pemPk8PubKey"
+										placeholder="pkcs8格式的公钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="encryptSession.pbData"
+										placeholder="要加密的数据">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="EncryptSession">加密</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="encryptSession.EncryptSessionKey"
+										placeholder="加密后的对称密钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="encryptSession.pbEncData"
+										placeholder="加密的数据">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+					<el-card id="decrypt-session" style="margin-bottom: 20px;">
+						<div slot="header">
+							<span>解密会话</span>
+						</div>
+						<div>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-select v-model="decryptSession.algType" placeholder="请选择对称算法"
+										style="width: 100%;padding-right: 20px;">
+										<el-option key="sm4-128-ecb" label="sm4-128-ecb"
+											value="sm4-128-ecb"></el-option>
+										<el-option key="aes-128-ecb" label="aes-128-ecb"
+											value="aes-128-ecb"></el-option>
+									</el-select>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom:20px;">
+								<el-col :span="12">
+									<el-select v-model="decryptSession.containerName" placeholder="请选择容器">
+										<el-option v-for="item in listContainer" :key="item.name" :label="item.name"
+											:value="item.name">
+										</el-option>
+									</el-select>
+								</el-col>
+								<el-col :span="6">
+									<el-button type="primary" @click="ListContainer">获取容器</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="decryptSession.EncryptSessionKey"
+										placeholder="用容器内的加密公钥加密后的会话秘钥">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="decryptSession.pbEncData"
+										placeholder="加密的数据">
+									</el-input>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18">
+									<el-button type="primary" @click="DecryptSession">解密</el-button>
+								</el-col>
+							</el-row>
+							<el-row style="margin-bottom: 20px;">
+								<el-col :span="18" style="padding-right: 20px;">
+									<el-input type="textarea" autosize v-model="decryptSession.pbData"
+										placeholder="解密后的数据">
+									</el-input>
+								</el-col>
+							</el-row>
+						</div>
+					</el-card>
+				</el-col>
+			</el-row>
+		</div>
+	</div>
+</body>
+<!-- import Vue before Element -->
+<script src="./js/vue.js"></script>
+<!-- import JavaScript -->
+<script src="./js/index.js"></script>
+<!-- import axios -->
+<!-- <script src="https://unpkg.com/axios/dist/axios.min.js"></script> -->
+<!-- import andang usbkey.js -->
+<script src="js/usbkey.js"></script>
+<script>
+	new Vue({
+		el: '#app',
+		data: function () {
+			return {
+				options: [],
+				value: '',
+				signType: "RSA",
+				exportType: "RSA",
+				flagType: "1",
+				sm3HashFlagType: "0",
+				hashVerifyFlagType: "0",
+				getSignData: {
+					v1: "",
+					v2: "",
+					v3: "",
+					v4: ""
+				},
+				exportRSAPublicKey: {
+					v1: ""
+				},
+				getUserName: {
+					v1: ""
+				},
+				genRandom: {
+					v1: ""
+				},
+				getRSAVerify: {
+					v1: "",
+					v2: ""
+				},
+				externalECCEncrypt: {
+					v1: "",
+					v2: "",
+					v3: ""
+				},
+				externalECCDecrypt: {
+					v1: "",
+					v2: "",
+					v3: ""
+				},
+				hash: {
+					algType: "",
+					data: "",
+					flag: "",
+					result:""
+				},
+				hashVerify: {
+					v1: "",
+					v2: ""
+				},
+				externalRSAEncrypt: {
+					v1: "",
+					v2: "",
+					v3: ""
+				},
+				externalRSADecrypt: {
+					v1: "",
+					v2: "",
+					v3: ""
+				},
+				writeKeyValue: {
+					v1: "",
+					v2: ""
+				},
+				listKey: [],
+				algType: "RSA",
+				useType: "Sign",
+				importOfCert: "",
+				exportOfCert: "",
+				importCert: {
+					v1: "",
+					v2: "",
+					EncryptKey: "",
+					WrappedKey: "",
+					EncryptCert: ""
+				},
+				exportCert: {
+					v1: "",
+					containerName:"",
+					algType:"",
+					useType:""
+				},
+				exportOfKey: "",
+				exportPubKey: {
+					v1: ""
+				},
+				verifyPIN: {
+					PIN: "",
+					result: ""
+				},
+				changePIN: {
+					PIN: "",
+					newPIN: "",
+					result: ""
+				},
+				genUserCode: {
+					result: ""
+				},
+				unblockPIN: {
+					code: "",
+					data: "",
+					result: ""
+				},
+				genChanllenge: {
+					code: "",
+					data: "",
+					result: ""
+				},
+				listContainer: [],
+				listCert: [],
+				encryptSession: {
+					algType: "",
+					pemPk8PubKey: "",
+					pbData: "",
+					containerName: "",
+					EncryptSessionKey: "",
+					pbEncData: ""
+				},
+				decryptSession: {
+					algType: "",
+					EncryptSessionKey: "",
+					pbEncData: "",
+					pbData: "",
+					containerName: ""
+				}
+			}
+		},
+		methods: {
+			scrollTo(anchor) {
+				const el = document.getElementById(anchor);
+				if (el) {
+					el.scrollIntoView({ behavior: 'smooth' })
+				}
+			},
+			handleOpen(key, keyPath) {
+			},
+			handleClose(key, keyPath) {
+			},
+			getSerialNumber() {
+				var res = GetSerialNumber()
+				if (res.code == 0) {
+					this.options = [{
+						value: res.data.sn,
+						label: res.data.sn
+					}]
+					this.value = res.data.sn
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			GetSignData() {
+				if (this.signType == "RSA") {
+					var res = GetRSASignData(this.getSignData.v1)
+					if (res.code == 0) {
+						this.getSignData.v2 = res.data.HashData
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				} else if (this.signType == "ECC") {
+					var res = GetECCSignData(this.getSignData.v1)
+					if (res.code == 0) {
+						this.getSignData.v2 = res.data.HashData
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				} else {
+					var res = ExternalECCSign(this.getSignData.v3, this.getSignData.v4, this.getSignData.v1)
+					if (res.code == 0) {
+						this.getSignData.v2 = res.data
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				}
+			},
+			ExportRSAPublicKey() {
+				if (this.exportType == "RSA") {
+					var res = ExportRSAPublicKey()
+					if (res.code == 0) {
+						this.exportRSAPublicKey.v1 = res.data.RSAPublicKey
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				} else {
+					var res = ExportECCPublicKey()
+					if (res.code == 0) {
+						this.exportRSAPublicKey.v1 = res.data.ECCPublicKey
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				}
+			},
+			GetUserName() {
+				var res = GetUserName()
+				if (res.code == 0) {
+					this.getUserName.v1 = res.data.UserName
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			WriteUserName() {
+				var res = WriteUserName(this.getUserName.v1)
+				if (res.code == 0) {
+					this.$alert(res.msg, "提示");
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			GenRandom() {
+				var res = GenRandom(32)
+				if (res.code == 0) {
+					this.genRandom.v1 = res.data.result
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			GetRSAVerify() {
+				if (this.signType == "RSA") {
+					var res = GetRSAVerify(this.getRSAVerify.v1, this.getRSAVerify.v2)
+					if (res.code == 0) {
+						this.$alert(res.msg, "提示");
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				} else if (this.signType == "ECC") {
+					var res = GetECCVerify(this.getRSAVerify.v1, this.getRSAVerify.v2)
+					if (res.code == 0) {
+						this.$alert(res.msg, "提示");
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				} else {
+					var res = ExternalECCVerify(this.getSignData.v3, this.getRSAVerify.v1, this.getRSAVerify.v2)
+					if (res.code == 0) {
+						this.$alert(res.msg, "提示");
+					} else {
+						this.$alert(res.msg, "提示");
+					}
+				}
+			},
+			GetVersion() {
+				var res = GetVersion()
+				this.$alert(res.msg, "提示");
+			},
+			ExternalECCEncrypt() {
+				var res = ExternalECCEncrypt(this.externalECCEncrypt.v1, this.externalECCEncrypt.v2, this
+					.flagType)
+				if (res.code == 0) {
+					this.externalECCEncrypt.v3 = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ExternalECCDecrypt() {
+				var res = ExternalECCDecrypt(this.externalECCDecrypt.v1, this.externalECCDecrypt.v2, this
+					.flagType)
+				if (res.code == 0) {
+					this.externalECCDecrypt.v3 = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			Hash() {
+				var res = Hash(this.hash.algType, this.hash.data, this.hash.flag)
+				if (res.code == 0) {
+					this.hash.result = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			HashVerify() {
+				var res = MacVerify(this.hashVerify.v1, this.hashVerifyFlagType)
+				if (res.code == 0) {
+					this.hashVerify.v2 = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ExternalRSAEncrypt() {
+				var res = ExternalRSAEncrypt(this.externalRSAEncrypt.v1, this.externalRSAEncrypt.v2)
+				if (res.code == 0) {
+					this.externalRSAEncrypt.v3 = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ExternalRSADecrypt() {
+				var res = ExternalRSADecrypt(this.externalRSADecrypt.v1, this.externalRSADecrypt.v2)
+				if (res.code == 0) {
+					this.externalRSADecrypt.v3 = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			WriteKeyValue() {
+				var res = WriteKeyValue(this.writeKeyValue.v1, this.writeKeyValue.v2)
+				if (res.code == 0) {
+					this.$alert(res.msg, "提示");
+					this.ListKey()
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			DeleteKey(key) {
+				var res = DeleteKey(key)
+				if (res.code == 0) {
+					this.$alert(res.msg, "提示");
+					this.ListKey()
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ListKey() {
+				var res = ListKey()
+				if (res.code == 0) {
+					this.listKey.length = 0
+
+					for (let i = 0; i < res.data.length; i++) {
+
+						var value = GetKeyValue(res.data[i])
+
+						this.listKey.push({
+							v1: res.data[i],
+							v2: value.data.Value
+						})
+					}
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ImportCert() {
+				var res = ImportCert(this.algType, this.useType, this.importOfCert, this.importCert.WrappedKey, this.importCert.EncryptKey, this.importCert.EncryptCert)
+				if (res.code == 0) {
+					this.importCert.v1 = res.msg
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ExportCert() {
+				var res = ExportCert(this.exportCert.algType, this.exportCert.useType,this.exportCert.containerName)
+				if (res.code == 0) {
+					this.exportOfCert = res.data.Cert
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ExportPubKey() {
+				var res = ExportPubKey(this.algType, this.useType)
+				if (res.code == 0) {
+					this.exportOfKey = res.data.PublicKey
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			VerifyPIN() {
+				var res = VerifyPIN(this.verifyPIN.PIN)
+				if (res.code == 0) {
+					this.verifyPIN.result = res.msg
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ChangePIN() {
+				var res = ChangePIN(this.changePIN.PIN, this.changePIN.newPIN)
+				if (res.code == 0) {
+					this.changePIN.result = res.msg
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			GenerateUserCode() {
+				var res = GenerateUserCode()
+				if (res.code == 0) {
+					this.genUserCode.result = res.data.ChallengeCode
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			UnblockPIN() {
+				var res = UnblockPIN(this.unblockPIN.code, this.unblockPIN.data)
+				if (res.code == 0) {
+					this.unblockPIN.result = res.msg
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			GenChanllenge() {
+				var res = GenerateUserData(this.genChanllenge.code)
+				if (res.code == 0) {
+					this.genChanllenge.result = res.data.AnswerData
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ListContainer() {
+				var res = EnumContainerList()
+				if (res.code == 0) {
+					this.listContainer = []
+					for (const i in res.data.container) {
+						this.listContainer.push({ name: res.data.container[i] });
+					}
+
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			ListCert() {
+				var res = EnumCertList()
+				if (res.code == 0) {
+					this.listCert = res.data
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			EncryptSession() {
+				var res = EncryptForSession(
+					this.encryptSession.algType,
+					this.encryptSession.pemPk8PubKey,
+					this.encryptSession.pbData,
+					this.encryptSession.containerName);
+				if (res.code == 0) {
+					this.encryptSession.EncryptSessionKey = res.data.EncSessionKey
+					this.encryptSession.pbEncData = res.data.EncPbData
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			},
+			DecryptSession() {
+				var res = DecryptForSession(
+					this.decryptSession.algType,
+					this.decryptSession.EncryptSessionKey,
+					this.decryptSession.pbEncData,
+					this.decryptSession.containerName);
+				if (res.code == 0) {
+					this.decryptSession.pbData = res.data.pbData
+				} else {
+					this.$alert(res.msg, "提示");
+				}
+			}
+		}
+	})
+</script>
+
+</html>

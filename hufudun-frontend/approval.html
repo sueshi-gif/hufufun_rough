@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>虎符盾 - 审批</title>
+    <script src="js/usbkey.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f5f0e8;
+            color: #3d3833;
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+        .app-container { max-width: 480px; margin: 0 auto; padding: 50px 24px 24px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #3d3833; margin-bottom: 20px; }
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(82, 76, 72, 0.06);
+        }
+        .req-header { margin-bottom: 14px; }
+        .req-title { font-size: 16px; font-weight: 600; color: #3d3833; margin-bottom: 4px; }
+        .req-meta { font-size: 12px; color: #8c857c; }
+        .req-detail {
+            background: #f5f0e8;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .req-detail-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+        .req-detail-row:last-child { margin-bottom: 0; }
+        .req-detail-label { color: #8c857c; }
+        .req-detail-value { color: #3d3833; font-weight: 500; }
+        .progress-bar {
+            height: 6px;
+            background: #e8e3db;
+            border-radius: 3px;
+            margin-bottom: 6px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #d4954a;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        .progress-label { font-size: 12px; color: #8c857c; margin-bottom: 14px; }
+        .btn-row { display: flex; gap: 10px; }
+        .approve-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #ad9261;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .reject-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1.5px solid #e8e3db;
+            border-radius: 12px;
+            background: transparent;
+            color: #c8836e;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .approve-btn:disabled, .reject-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .badge-approved { background: #e8f3e8; color: #5a9a5a; }
+        .badge-rejected { background: #f3e6e2; color: #c8836e; }
+        .badge-pending { background: #fef3e8; color: #d4954a; }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #3d3833;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+            border-top: 1px solid #e8e3db; display: flex; padding: 8px 0 20px;
+        }
+        .nav-item {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            gap: 4px; padding: 8px; cursor: pointer; text-decoration: none;
+            color: #b5aea3; font-size: 11px; transition: color 0.2s;
+        }
+        .nav-item.active { color: #ad9261; }
+        .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="page-title">审批请求</div>
+
+        <!-- 待审批 -->
+        <div class="card" id="req-001">
+            <div class="req-header">
+                <div class="req-title">删除生产数据库过期记录</div>
+                <div class="req-meta">AI Agent: claude-agent · 5 分钟前</div>
+            </div>
+            <div class="req-detail">
+                <div class="req-detail-row">
+                    <span class="req-detail-label">资源</span>
+                    <span class="req-detail-value">database/prod/users</span>
+                </div>
+                <div class="req-detail-row">
+                    <span class="req-detail-label">操作</span>
+                    <span class="req-detail-value">bulk-delete (90天前)</span>
+                </div>
+                <div class="req-detail-row">
+                    <span class="req-detail-label">原因</span>
+                    <span class="req-detail-value">清理匿名用户数据</span>
+                </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width: 33%"></div></div>
+            <div class="progress-label">1 / 3 票已通过（需要 2 票）</div>
+            <div class="btn-row">
+                <button class="approve-btn" onclick="handleDecide('req-001', 'approve', this)">UKEY 签名通过</button>
+                <button class="reject-btn" onclick="handleDecide('req-001', 'reject', this)">拒绝</button>
+            </div>
+        </div>
+
+        <!-- 已通过示例 -->
+        <div class="card">
+            <div class="req-header">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                    <div class="req-title">导出月度审计报告</div>
+                    <span class="status-badge badge-approved">已通过</span>
+                </div>
+                <div class="req-meta">admin · 2 小时前</div>
+            </div>
+            <div class="req-detail">
+                <div class="req-detail-row">
+                    <span class="req-detail-label">资源</span>
+                    <span class="req-detail-value">reports/audit/2025-04</span>
+                </div>
+                <div class="req-detail-row">
+                    <span class="req-detail-label">操作</span>
+                    <span class="req-detail-value">export</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="dashboard.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            控制台
+        </a>
+        <a class="nav-item active" href="approval.html">
+            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            审批
+        </a>
+        <a class="nav-item" href="legacy.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            遗产
+        </a>
+        <a class="nav-item" href="settings.html">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            设置
+        </a>
+    </nav>
+
+    <script>
+        if (!sessionStorage.getItem('ukey_verified')) location.href = 'sign-in.html'
+
+        function showToast(msg) {
+            const t = document.getElementById('toast')
+            t.textContent = msg
+            t.classList.add('show')
+            setTimeout(() => t.classList.remove('show'), 2500)
+        }
+
+        function handleDecide(reqId, decision, btn) {
+            const card = document.getElementById(reqId)
+            const btns = card.querySelectorAll('button')
+            btns.forEach(b => b.disabled = true)
+            btn.textContent = decision === 'approve' ? '签名中...' : '处理中...'
+
+            try {
+                const payload = JSON.stringify({
+                    requestId: reqId,
+                    decision,
+                    timestamp: Date.now(),
+                    approverSn: GetSerialNumber()?.data?.sn,
+                })
+
+                if (decision === 'approve') {
+                    const res = GetECCSignData(payload)
+                    if (res.code !== 0) throw new Error(res.msg)
+                    showToast('签名成功，审批意见已提交')
+                } else {
+                    showToast('已拒绝该请求')
+                }
+
+                // 更新 UI
+                const header = card.querySelector('.req-header')
+                const badge = document.createElement('span')
+                badge.className = 'status-badge ' + (decision === 'approve' ? 'badge-approved' : 'badge-rejected')
+                badge.textContent = decision === 'approve' ? '已通过' : '已拒绝'
+                header.querySelector('.req-title').after(badge)
+                card.querySelector('.btn-row').remove()
+                card.querySelector('.progress-bar')?.remove()
+                card.querySelector('.progress-label')?.remove()
+            } catch (e) {
+                showToast('操作失败: ' + e.message)
+                btns.forEach(b => b.disabled = false)
+                btn.textContent = decision === 'approve' ? 'UKEY 签名通过' : '拒绝'
+            }
+        }
+    </script>
+</body>
+</html>

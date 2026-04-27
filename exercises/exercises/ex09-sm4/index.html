@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习9: SM4 加解密</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 400px; font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>练习9: SM4 国密对称加解密</h1>
+
+<p><b>为什么学这个？</b> SM4 对应 SKF 的 SKF_Encrypt/SKF_Decrypt (SGD_SMS4_ECB)。
+SM4 是国密分组密码算法，128位密钥，类似于 AES-128。</p>
+
+<div class="task">
+  <h3>任务A: SM4-ECB 加解密</h3>
+  <p>使用固定的SM4密钥加密解密数据。对照 SKF C 代码中的密钥：</p>
+  <pre style="color:#a8d8ea">C代码: u8 key[16] = {0x01,0x23,0x45,0x67,0x89,0xAB,0xCD,0xEF,
+                   0xFE,0xDC,0xBA,0x98,0x76,0x54,0x32,0x10};</pre>
+  <button onclick="runA()">SM4-ECB 加解密</button>
+</div>
+
+<div class="task">
+  <h3>任务B: SM4-CBC 模式</h3>
+  <p>ECB模式不够安全（相同明文块产生相同密文块），CBC模式更安全。</p>
+  <button onclick="runB()">SM4-CBC 加解密</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 对照 SKF C 代码的 SM4 调用</h3>
+  <button onclick="runC()">完整对照</button>
+</div>
+
+<div class="task">
+  <h3>任务D: SM4 加密用户数据（模拟应用场景）</h3>
+  <p>场景：Postscript 数字遗产平台中，用 SM4 加密用户的敏感数据。</p>
+  <input id="userData" value="我的银行密码: abc123">
+  <button onclick="runD()">加密用户数据</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm4.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function strToHex(str) {
+  return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function hexToStr(hex) {
+  const bytes = new Uint8Array(hex.match(/.{2}/g).map(b => parseInt(b, 16)));
+  return new TextDecoder().decode(bytes);
+}
+
+// SKF测试用密钥
+const SKF_KEY = '0123456789abcdeffedcba9876543210';
+
+// ============ 任务A ============
+function runA() {
+  clear();
+  log('--- SM4-ECB 加解密 ---');
+  log('对照 SKF C 代码中的密钥:');
+  log('  key: ' + SKF_KEY);
+
+  const plaintext = 'Hello SM4 Encryption Test!';
+  const plainHex = strToHex(plaintext);
+
+  // SM4-ECB 加密
+  const ciphertext = sm4.encrypt(plainHex, SKF_KEY);
+  log('\n原文: ' + plaintext);
+  log('原文(hex): ' + plainHex);
+  log('密文(hex): ' + ciphertext);
+
+  // SM4-ECB 解密
+  const decrypted = sm4.decrypt(ciphertext, SKF_KEY);
+  const decText = hexToStr(decrypted);
+  log('解密(hex): ' + decrypted);
+  log('解密: ' + decText);
+  log('一致: ' + (plaintext === decText ? '✓' : '✗'));
+
+  log('\n对照:');
+  log('  C: SKF_SetSymmKey(hDev, key, SGD_SMS4_ECB, &hKey)');
+  log('     SKF_Encrypt(hKey, plain, len, cipher, &cLen)');
+  log('  JS: sm4.encrypt(hexData, hexKey)');
+  log('     sm4.decrypt(hexCipher, hexKey)');
+}
+
+// ============ 任务B ============
+function runB() {
+  clear();
+  log('--- SM4-CBC 加解密 ---');
+
+  const key = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const keyHex = hex(key);
+  const ivHex = hex(iv);
+
+  const plaintext = 'SM4-CBC模式需要IV向量来增加安全性';
+  const plainHex = strToHex(plaintext);
+
+  // SM4-CBC 加密
+  const ciphertext = sm4.encrypt(plainHex, keyHex, { mode: 'cbc', iv: ivHex });
+  const decrypted = sm4.decrypt(ciphertext, keyHex, { mode: 'cbc', iv: ivHex });
+  const decText = hexToStr(decrypted);
+
+  log('密钥: ' + keyHex);
+  log('IV:  ' + ivHex);
+  log('原文: ' + plaintext);
+  log('密文: ' + ciphertext.substring(0, 48) + '...');
+  log('解密: ' + decText);
+  log('一致: ' + (plaintext === decText ? '✓' : '✗'));
+
+  log('\nECB vs CBC:');
+  log('  ECB: 每个块独立加密，相同明文→相同密文（不安全）');
+  log('  CBC: 每块与前一块密文异或后再加密（更安全）');
+  log('  SKF: SKF_Encrypt 支持通过 BLOCKCIPHERPARAM 设置模式');
+}
+
+// ============ 任务C ============
+function runC() {
+  clear();
+  log('=== SKF C 代码 vs JS SM4 完整对照 ===\n');
+
+  log('--- C 代码 ---');
+  log('  u8 key[16] = {0x01,...,0x10};');
+  log('  SKF_SetSymmKey(hDev, key, SGD_SMS4_ECB, &hKey);');
+  log('  BLOCKCIPHERPARAM param = {.PaddingType = PKCS5_PADDING};');
+  log('  SKF_EncryptInit(hKey, param);');
+  log('  SKF_Encrypt(hKey, plain, len, cipher, &cLen);');
+  log('  SKF_DecryptInit(hKey, param);');
+  log('  SKF_Decrypt(hKey, cipher, cLen, dec, &dLen);');
+
+  log('\n--- JS 等价代码 ---');
+  log('  const key = "0123456789abcdeffedcba9876543210";');
+  log('  const cipher = sm4.encrypt(hexData, key);');
+  log('  const plain  = sm4.decrypt(cipher, key);');
+
+  log('\n--- 实际运行 ---');
+  const key = SKF_KEY;
+  const testCases = [
+    'Hello SM4 Encryption Test!',
+    '国密SM4分组密码算法',
+    '1234567890123456' // 刚好16字节
+  ];
+
+  testCases.forEach(plain => {
+    const ph = strToHex(plain);
+    const ct = sm4.encrypt(ph, key);
+    const dh = sm4.decrypt(ct, key);
+    const dt = hexToStr(dh);
+    const ok = plain === dt;
+    log(`  "${plain}" → 加解密 ${ok ? '✓' : '✗'}`);
+  });
+}
+
+// ============ 任务D ============
+function runD() {
+  clear();
+  log('--- SM4 加密用户数据 (应用场景) ---');
+
+  const userData = document.getElementById('userData').value;
+  if (!userData) { log('请输入数据'); return; }
+
+  // 用 SM4 加密，密钥由用户PIN派生（简化版）
+  const userKey = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const plainHex = strToHex(userData);
+
+  const encrypted = sm4.encrypt(plainHex, userKey);
+  log('用户数据: ' + userData);
+  log('SM4密钥: ' + userKey);
+  log('加密结果: ' + encrypted);
+  log('密文长度: ' + (encrypted.length / 2) + ' bytes');
+
+  // 模拟存储和读取
+  log('\n--- 模拟存储到 Supabase ---');
+  const record = {
+    data_type: 'user_secret',
+    encrypted_data: encrypted,
+    key_hash: '(密钥哈希，用于验证)',
+    algorithm: 'SM4-ECB',
+    created_at: new Date().toISOString()
+  };
+  log(JSON.stringify(record, null, 2));
+
+  // 解密还原
+  const decHex = sm4.decrypt(encrypted, userKey);
+  log('\n解密还原: ' + hexToStr(decHex));
+}
+</script>
+</body>
+</html>

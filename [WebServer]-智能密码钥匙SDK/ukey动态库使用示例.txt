@@ -1,0 +1,156 @@
+0. 动态库使用说明
+   i. windows环境需要把skf库放到c:\windows\system32目录，其他依赖库放到和usbkey动态库同目录
+   ii. linux环境需要把skf库放到/usr/local/lib目录
+
+1. 验证pin
+    int ret = 1;
+    time_t expire_to = time(NULL) + 3600;
+    unsigned int retry_counts = 0;
+    ret = VerifyUserPIN("12345678", &expire_to, &retry_counts);
+2. 导出公钥
+    int ret = 1;
+    char buf[4096] = {0};
+    size_t bufLen = sizeof(buf);
+    ret = ExportRSAPublicKey(buf, &bufLen);
+    ret = ExportECCPublicKey(buf, &bufLen);
+
+3. 获取rsa签名
+    int ret = 1;
+    char buf[4096] = {0};
+    size_t bufLen = sizeof(buf);
+    unsigned int retry_count = 0;
+    time_t expire_to = time(NULL) + 3600;
+    ret = VerifyUserPIN(USER_PIN, &expire_to, &retry_count);
+
+    const char *pbdata = "12345678123456781234567812345678";
+    size_t len = strlen(pbdata);
+    ret = GetRSASignData("AnDangRSAContainer", pbdata, len, buf, &bufLen);
+    ret = GetRSAVerify("AnDangRSAContainer", pbdata, len, buf, bufLen);
+
+3. 获取ecc签名
+    int ret = 1;
+    char buf[4096] = {0};
+    size_t bufLen = sizeof(buf);
+    unsigned int retry_count = 0;
+    time_t expire_to = time(NULL) + 3600;
+    ret = VerifyUserPIN(USER_PIN, &expire_to, &retry_count);
+    const char *pbdata = "12345678123456781234567812345678";
+    size_t len = strlen(pbdata);
+    ret = GetECCSignData("AnDangECCContainer", pbdata, len, buf, &bufLen);
+    ret = GetECCVerify("AnDangECCContainer", pbdata, len, buf, bufLen);
+
+4. 写键值对
+    int ret = 1;
+    const char *key = "test";
+    size_t lenKey = strlen(key);
+    const char *value = "hello";
+    size_t lenValue = strlen(value);
+
+    unsigned int retry_count = 0;
+    time_t expire_to = time(NULL) + 3600;
+    ret = VerifyUserPIN("12345678", &expire_to, &retry_count);
+
+    ret = WriteKeyValue(key, lenKey, value, lenValue);
+
+5. 读键值对
+    int ret = 1;
+    const char *key = "test";
+    size_t lenKey = strlen(key);
+    char value[1024] = {0};
+    size_t lenValue = sizeof(value);
+    unsigned int retry_count = 0;
+    time_t expire_to = time(NULL) + 3600;
+    ret = VerifyUserPIN("12345678", &expire_to, &retry_count);
+    ret = GetKeyValue(key, lenKey, value, &lenValue);
+
+6. sm3
+    int ret = 1;
+    char buf[32] = {0};
+    size_t len = sizeof(buf);
+    ret = Hash("12345678", 8, "1", buf, &len, "SM3");
+
+7. hmac
+    int ret = 1;
+    char buf[32] = {0};
+    size_t len = sizeof(buf);
+    const char *key = "1234567812345678";
+    ret = HmacVerify("12345678", 8, "1", buf, &len, key, "SM3");
+
+8. 会话加密
+    int ret = 1;
+    const char *pb = "1234567812345678";
+    size_t pblen = strlen(pb);
+    char buf[32] = {0};
+    size_t len = sizeof(buf);
+    const char *key = "1234567812345678";
+    unsigned char der_pub[4096] = {0};
+    size_t der_pub_len = sizeof(der_pub);
+    ret = ExportPublicKey("RSA", "Encrypt", "AnDangRSAContainer", (char *)der_pub, &der_pub_len);
+    unsigned char wraped_key[1024] = {0};
+    size_t wraped_key_len = sizeof(wraped_key);
+    unsigned char enc_data[1024] = {0};
+    size_t enc_data_len = sizeof(enc_data);
+    ret = EncryptForSession("AnDangRSAContainer", der_pub, der_pub_len, 1, (const unsigned char *)pb, pblen, wraped_key,&wraped_key_len, enc_data, &enc_data_len);
+
+9. rsa会话加解密
+    int ret = 1;
+    const char *pb = "123456781234567812345678123456781234567812345678";
+    size_t pblen = strlen(pb);
+    const char *key = "1234567812345678";
+    unsigned char der_pub[4096] = {0};
+    size_t der_pub_len = sizeof(der_pub);
+
+    ret = ExportPublicKey("RSA", "Encrypt", "AnDangRSAContainer", (char *)der_pub, &der_pub_len);
+
+    unsigned char wraped_key[1024] = {0};
+    size_t wraped_key_len = sizeof(wraped_key);
+    unsigned char enc_data[1024] = {0};
+    size_t enc_data_len = sizeof(enc_data);
+    ret = EncryptForSession("AnDangRSAContainer", der_pub, der_pub_len, 1, (const unsigned char *)pb, pblen, wraped_key,&wraped_key_len, (unsigned char *)enc_data, &enc_data_len);
+
+    time_t expire_to = time(NULL) + 3600;
+    unsigned int retry_count = 0;
+    ret = VerifyUserPIN(USER_PIN, &expire_to, &retry_count);
+
+    unsigned char dec_data[2048] = {0};
+    size_t dec_data_len = sizeof(dec_data);
+    ret = DecryptForSession("AnDangRSAContainer", wraped_key, wraped_key_len, 1, enc_data, enc_data_len, dec_data,
+                            &dec_data_len);
+
+10. ecc会话加解密
+    int ret = 1;
+    const char *pb = "123456781234567833333";
+    size_t pblen = strlen(pb);
+    const char *key = "1234567812345678";
+    unsigned char der_pub[4096] = {0};
+    size_t der_pub_len = sizeof(der_pub);
+
+    ret = ExportPublicKey("SM2", "Encrypt", "AnDangECCContainer", (char *)der_pub, &der_pub_len);
+
+    unsigned char wraped_key[1024] = {0};
+    size_t wraped_key_len = sizeof(wraped_key);
+    unsigned char enc_data[1024] = {0};
+    size_t enc_data_len = sizeof(enc_data);
+    ret = EncryptForSession("AnDangECCContainer", der_pub, der_pub_len, 2, (const unsigned char *)pb, pblen, wraped_key,&wraped_key_len, (unsigned char *)enc_data, &enc_data_len);
+
+    time_t expire_to = time(NULL) + 7200;
+    unsigned int retry_count = 0;
+    ret = VerifyUserPIN(USER_PIN, &expire_to, &retry_count);
+    EXPECT_EQ(0, ret);
+
+    unsigned char dec_data[2048] = {0};
+    size_t dec_data_len = sizeof(dec_data);
+    ret =
+        DecryptForSession("AnDangECCContainer", (const unsigned char *)wraped_key, wraped_key_len,
+                          2, (const unsigned char *)enc_data, enc_data_len, dec_data, &dec_data_len);
+
+11. 读写用户名
+    int ret = 1;
+    const char *username = "admin";
+    size_t len = strlen(username);
+
+    ret = WriteUserName(username, len);
+    char usernames[1024] = {0};
+    size_t len = sizeof(usernames);
+
+    ret = ReadUserName(usernames, &len);

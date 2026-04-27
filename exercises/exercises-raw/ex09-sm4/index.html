@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习9: SM4 加解密</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 400px; font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>练习9: SM4 国密对称加解密</h1>
+
+<p><b>为什么学这个？</b> SM4 是国密分组密码算法，128位密钥，对应 SKF 的 SKF_Encrypt/SKF_Decrypt (SGD_SMS4_ECB)。它和 AES-128 类似。</p>
+
+<div class="task">
+  <h3>前置: 引入 sm-crypto SM4</h3>
+  <code>&lt;script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm4.min.js"&gt;&lt;/script&gt;</code>
+  <p class="link">文档：https://github.com/JuneAndGreen/sm-crypto#sm4</p>
+</div>
+
+<div class="task">
+  <h3>任务A: SM4-ECB 加解密</h3>
+  <p>对照 SKF test_skf.c 中的密钥：</p>
+  <pre style="color:#a8d8ea">C代码: u8 key[16] = {0x01,0x23,0x45,0x67,0x89,0xAB,0xCD,0xEF,
+                   0xFE,0xDC,0xBA,0x98,0x76,0x54,0x32,0x10};</pre>
+  <div class="question">思考：这个密钥转成十六进制字符串是什么？(答案："0123456789abcdeffedcba9876543210")</div>
+  <div class="question">思考：SM4 密钥长度是多少？和 AES-128/AES-256 比呢？</div>
+  <button onclick="runA()">SM4-ECB 加解密</button>
+</div>
+
+<div class="task">
+  <h3>任务B: SM4-CBC 模式</h3>
+  <div class="question">思考：ECB 模式有什么安全问题？（提示：相同的明文块产生相同的密文块）</div>
+  <div class="question">思考：CBC 模式的 IV 是什么？为什么每次加密应该用不同的 IV？</div>
+  <div class="question">查看 sm-crypto 文档，CBC 模式怎么传 IV 参数？</div>
+  <button onclick="runB()">SM4-CBC 加解密</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 对照 SKF C 代码</h3>
+  <p>参照 test_skf.c 中的 SM4 部分，用 JS 实现等价操作。</p>
+  <div class="question">思考：C 代码中 PKCS5_PADDING 是什么？为什么需要填充？SM4 的块大小是多少字节？</div>
+  <button onclick="runC()">完整对照</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 模拟应用场景——加密用户敏感数据</h3>
+  <p>场景：Postscript 数字遗产平台中，用户的敏感数据（银行密码等）用 SM4 加密后存储到 Supabase。</p>
+  <div class="question">思考：密钥从哪来？如果密钥丢失了数据还能解密吗？密钥应该怎么管理？</div>
+  <div class="question">思考：结合之前学的 PBKDF2（练习5任务C），怎么用用户 PIN 派生 SM4 密钥？</div>
+  <input id="userData" value="我的银行密码: abc123">
+  <button onclick="runD()">加密用户数据</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm4.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function strToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function hexToStr(hex) { return new TextDecoder().decode(new Uint8Array(hex.match(/.{2}/g).map(b => parseInt(b, 16)))); }
+
+// SKF测试密钥（十六进制字符串）
+const SKF_KEY = '0123456789abcdeffedcba9876543210';
+
+// ============ 任务A: 请补全 ============
+function runA() {
+  clear();
+  // TODO:
+  // 1. 用 strToHex 把明文转成十六进制
+  // 2. sm4.encrypt(hexData, SKF_KEY) 加密
+  // 3. sm4.decrypt(ciphertext, SKF_KEY) 解密
+  // 4. 用 hexToStr 把解密结果转回字符串
+  // 5. 验证与原文一致
+}
+
+
+// ============ 任务B: 请补全 ============
+function runB() {
+  clear();
+  // TODO:
+  // 1. 生成随机密钥和IV（各16字节，用 crypto.getRandomValues）
+  // 2. sm4.encrypt(hexData, keyHex, { mode: 'cbc', iv: ivHex })
+  // 3. sm4.decrypt(ciphertext, keyHex, { mode: 'cbc', iv: ivHex })
+  // 4. 对比 ECB 和 CBC 的区别
+}
+
+
+// ============ 任务C: 请补全 ============
+function runC() {
+  clear();
+  // TODO: 用多个测试用例验证 SM4 加解密
+  // 测试数据：
+  // - "Hello SM4 Encryption Test!" (来自 SKF C 代码)
+  // - "国密SM4分组密码算法"
+  // - 刚好16字节的数据 "1234567890123456"
+  // 打印 C/JS 函数对照
+}
+
+
+// ============ 任务D: 请补全 ============
+function runD() {
+  clear();
+  // TODO:
+  // 1. 获取用户输入的敏感数据
+  // 2. 生成随机 SM4 密钥
+  // 3. 加密数据
+  // 4. 模拟存储（打印 JSON 对象，包含密文、算法等）
+  // 5. 解密还原
+}
+</script>
+</body>
+</html>

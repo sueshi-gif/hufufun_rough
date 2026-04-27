@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>虎符盾 - 数字遗产</title>
+    <script src="js/usbkey.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f5f0e8;
+            color: #3d3833;
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+        .app-container { max-width: 480px; margin: 0 auto; padding: 50px 24px 24px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #3d3833; margin-bottom: 6px; }
+        .page-subtitle { font-size: 13px; color: #8c857c; margin-bottom: 20px; }
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(82, 76, 72, 0.06);
+        }
+        .asset-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .asset-name { font-size: 16px; font-weight: 600; color: #3d3833; }
+        .asset-desc { font-size: 13px; color: #8c857c; margin-top: 2px; }
+        .timelock-ring {
+            width: 64px;
+            height: 64px;
+            flex-shrink: 0;
+        }
+        .timelock-ring svg { width: 100%; height: 100%; }
+        .ring-bg { fill: none; stroke: #e8e3db; stroke-width: 4; }
+        .ring-fill { fill: none; stroke: #d4954a; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
+        .ring-text { font-size: 11px; fill: #3d3833; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+        .ring-label { font-size: 8px; fill: #8c857c; text-anchor: middle; }
+        .beneficiary-list { margin-top: 12px; }
+        .beneficiary-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0ebe3;
+        }
+        .beneficiary-item:last-child { border-bottom: none; }
+        .ben-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f5f0e8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ad9261;
+            flex-shrink: 0;
+        }
+        .ben-name { font-size: 14px; font-weight: 500; color: #3d3833; }
+        .ben-role { font-size: 11px; color: #8c857c; }
+        .ben-share { margin-left: auto; font-size: 11px; color: #b5aea3; font-family: monospace; }
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #ad9261;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 14px;
+            transition: opacity 0.2s;
+        }
+        .action-btn:hover { opacity: 0.9; }
+        .action-btn.secondary {
+            background: transparent;
+            border: 1.5px solid #e8e3db;
+            color: #695853;
+            margin-top: 8px;
+        }
+        .add-card {
+            border: 2px dashed #d1ccc4;
+            background: transparent;
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .add-card:hover { border-color: #ad9261; }
+        .add-icon { font-size: 28px; color: #c8b596; margin-bottom: 8px; }
+        .add-text { font-size: 14px; color: #8c857c; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+            border-top: 1px solid #e8e3db; display: flex; padding: 8px 0 20px;
+        }
+        .nav-item {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            gap: 4px; padding: 8px; cursor: pointer; text-decoration: none;
+            color: #b5aea3; font-size: 11px; transition: color 0.2s;
+        }
+        .nav-item.active { color: #ad9261; }
+        .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="page-title">数字遗产</div>
+        <div class="page-subtitle">时间锁保护，多方联合解锁</div>
+
+        <!-- 资产卡片 -->
+        <div class="card" data-asset-id="asset-001">
+            <div class="asset-header">
+                <div>
+                    <div class="asset-name">比特币钱包私钥</div>
+                    <div class="asset-desc">主钱包 · 2-of-3 门限</div>
+                </div>
+                <div class="timelock-ring">
+                    <svg viewBox="0 0 64 64">
+                        <circle class="ring-bg" cx="32" cy="32" r="26"/>
+                        <circle class="ring-fill" cx="32" cy="32" r="26"
+                            stroke-dasharray="163.4"
+                            stroke-dashoffset="40"
+                            transform="rotate(-90 32 32)"/>
+                        <text class="ring-text" x="32" y="30">142</text>
+                        <text class="ring-label" x="32" y="40">天剩余</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="beneficiary-list">
+                <div class="beneficiary-item">
+                    <div class="ben-avatar">张</div>
+                    <div>
+                        <div class="ben-name">张三（配偶）</div>
+                        <div class="ben-role">受益人 · 分片 #1</div>
+                    </div>
+                    <div class="ben-share">SN: A1B2C3</div>
+                </div>
+                <div class="beneficiary-item">
+                    <div class="ben-avatar">李</div>
+                    <div>
+                        <div class="ben-name">李四（子女）</div>
+                        <div class="ben-role">受益人 · 分片 #2</div>
+                    </div>
+                    <div class="ben-share">SN: D4E5F6</div>
+                </div>
+                <div class="beneficiary-item">
+                    <div class="ben-avatar">王</div>
+                    <div>
+                        <div class="ben-name">王律师（见证人）</div>
+                        <div class="ben-role">见证人 · 分片 #3</div>
+                    </div>
+                    <div class="ben-share">SN: G7H8I9</div>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="handleCheckin('asset-001', this)">UKEY 签名打卡续期</button>
+            <button class="action-btn secondary">查看详情</button>
+        </div>
+
+        <!-- 添加新资产 -->
+        <div class="card add-card" onclick="location.href='legacy-add.html'">
+            <div class="add-icon">+</div>
+            <div class="add-text">登记新数字资产</div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a class="nav-item" href="dashboard.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            控制台
+        </a>
+        <a class="nav-item" href="approval.html">
+            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            审批
+        </a>
+        <a class="nav-item active" href="legacy.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            遗产
+        </a>
+        <a class="nav-item" href="settings.html">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            设置
+        </a>
+    </nav>
+
+    <script>
+        if (!sessionStorage.getItem('ukey_verified')) location.href = 'sign-in.html'
+
+        function handleCheckin(assetId, btn) {
+            btn.disabled = true
+            btn.textContent = '签名中...'
+            try {
+                const payload = JSON.stringify({ action: 'checkin', assetId, timestamp: Date.now() })
+                const res = GetECCSignData(payload)
+                if (res.code !== 0) throw new Error(res.msg)
+                btn.textContent = '打卡成功 ✓'
+                setTimeout(() => { btn.disabled = false; btn.textContent = 'UKEY 签名打卡续期' }, 2000)
+            } catch (e) {
+                btn.textContent = '失败: ' + e.message
+                setTimeout(() => { btn.disabled = false; btn.textContent = 'UKEY 签名打卡续期' }, 2000)
+            }
+        }
+    </script>
+</body>
+</html>

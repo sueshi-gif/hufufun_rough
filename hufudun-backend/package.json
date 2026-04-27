@@ -1,0 +1,23 @@
+{
+  "name": "hufudun-backend",
+  "version": "0.1.0",
+  "description": "虎符盾 UKEY JS SDK 调用层 — 多方审批与数字遗产",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage",
+    "mock-server": "node tests/mock-middleware/server.js",
+    "lint": "eslint src tests"
+  },
+  "devDependencies": {
+    "vitest": "^1.6.0",
+    "@vitest/ui": "^1.6.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "eslint": "^9.0.0"
+  },
+  "dependencies": {
+    "node-fetch": "^3.3.2"
+  }
+}

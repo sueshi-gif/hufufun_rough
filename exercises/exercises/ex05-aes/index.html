@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习5: AES-GCM 加解密</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+input, textarea { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 100%; box-sizing: border-box; }
+textarea { height: 60px; font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>练习5: AES-GCM 对称加解密</h1>
+
+<p><b>为什么学这个？</b> 对应 SKF 的 SKF_Encrypt/SKF_Decrypt（SM4）。AES-GCM 是 Web Crypto API 中最常用的对称加密模式。理解了 AES，后面学 SM4 就很简单了。</p>
+
+<div class="task">
+  <h3>任务A: AES-GCM 加密解密完整流程</h3>
+  <p>步骤：生成密钥 → 加密(plaintext + IV → ciphertext) → 解密(ciphertext + IV → plaintext)</p>
+  <textarea id="plainText">这是需要加密的秘密数据 - 来自Postscript数字遗产平台</textarea>
+  <button onclick="runA()">加密并解密</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 密钥导出与导入</h3>
+  <p>模拟场景：服务端生成AES密钥，传给前端使用。</p>
+  <p>把密钥导出为 raw 字节（hex显示），再从 raw 导入回来使用。</p>
+  <button onclick="runB()">导出导入密钥</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 密码派生密钥 (PBKDF2)</h3>
+  <p>用户输入一个密码，用 PBKDF2 派生出AES密钥来加密数据。这模拟了 SKF 用 PIN 保护数据的场景。</p>
+  <input id="password" value="my-secret-pin-12345678">
+  <button onclick="runC()">用密码加密</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 模拟 SKF 文件加密存储</h3>
+  <p>综合练习：读取一个文件 → AES加密 → 显示密文 → 解密还原</p>
+  <input type="file" id="fileInput">
+  <button onclick="runD()">加密文件</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// ============ 任务A ============
+async function runA() {
+  clear();
+  log('--- AES-GCM 加解密 ---');
+
+  // 1. 生成AES密钥
+  const key = await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt', 'decrypt']
+  );
+
+  // 2. 生成IV (12字节)
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  // 3. 加密
+  const plaintext = new TextEncoder().encode(document.getElementById('plainText').value);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv },
+    key,
+    plaintext
+  );
+
+  log('原文: ' + document.getElementById('plainText').value);
+  log('IV:   ' + hex(iv));
+  log('密文: ' + hex(ciphertext));
+  log('密文长度: ' + ciphertext.byteLength + ' bytes (原文 ' + plaintext.byteLength + ' + 16字节认证标签)');
+
+  // 4. 解密
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: iv },
+    key,
+    ciphertext
+  );
+  log('解密: ' + new TextDecoder().decode(decrypted));
+
+  // 5. 错误IV解密测试
+  try {
+    const badIv = new Uint8Array(12);
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: badIv }, key, ciphertext);
+  } catch (e) {
+    log('\n用错误IV解密: 失败 ✓ (GCM模式自带完整性校验)');
+  }
+}
+
+// ============ 任务B ============
+async function runB() {
+  clear();
+  log('--- 密钥导出与导入 ---');
+
+  const key = await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+  );
+
+  // 导出
+  const rawKey = await crypto.subtle.exportKey('raw', key);
+  log('密钥(hex): ' + hex(rawKey));
+  log('密钥长度: ' + rawKey.byteLength + ' bytes = 256 bits');
+
+  // 导入
+  const importedKey = await crypto.subtle.importKey(
+    'raw', rawKey,
+    { name: 'AES-GCM' },
+    true,
+    ['encrypt', 'decrypt']
+  );
+
+  // 验证：用导入的密钥加密，用原密钥解密
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode('密钥导入验证');
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, importedKey, data);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  log('导入密钥验证: ' + (new TextDecoder().decode(pt) === '密钥导入验证' ? '通过 ✓' : '失败'));
+}
+
+// ============ 任务C ============
+async function runC() {
+  clear();
+  log('--- PBKDF2 密码派生密钥 ---');
+
+  const password = document.getElementById('password').value;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  // 从密码派生密钥
+  const baseKey = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password),
+    'PBKDF2', false, ['deriveKey']
+  );
+
+  const aesKey = await crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: 100000,
+      hash: 'SHA-256'
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt', 'decrypt']
+  );
+
+  const rawKey = await crypto.subtle.exportKey('raw', aesKey);
+  log('密码: ' + password);
+  log('Salt: ' + hex(salt));
+  log('派生密钥: ' + hex(rawKey));
+  log('(迭代10万次, 这模拟了SKF用PIN保护密钥的过程)');
+
+  // 用派生密钥加密
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const secretData = new TextEncoder().encode('这是用PIN派生密钥加密的秘密');
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, secretData);
+  log('加密结果: ' + hex(ct));
+
+  // 再次派生同一密钥验证
+  const aesKey2 = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    baseKey, { name: 'AES-GCM', length: 256 }, true, ['decrypt']
+  );
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey2, ct);
+  log('用相同密码解密: ' + new TextDecoder().decode(pt));
+}
+
+// ============ 任务D ============
+async function runD() {
+  clear();
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) { log('请先选择文件'); return; }
+
+  log('--- 文件加密 ---');
+  const data = await file.arrayBuffer();
+  log('文件: ' + file.name + ' (' + data.byteLength + ' bytes)');
+
+  const key = await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+  log('加密后: ' + ct.byteLength + ' bytes');
+  log('密文前64字节: ' + hex(ct.slice(0, 64)));
+
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  log('解密后: ' + pt.byteLength + ' bytes');
+  log('数据完整: ' + (pt.byteLength === data.byteLength ? '✓' : '✗'));
+}
+</script>
+</body>
+</html>

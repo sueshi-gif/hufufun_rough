@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习5: AES-GCM 加解密</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+textarea { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 100%; box-sizing: border-box; font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>练习5: AES-GCM 对称加解密</h1>
+
+<p><b>为什么学这个？</b> 对应 SKF 的 SKF_Encrypt/SKF_Decrypt（SM4）。AES 和 SM4 都是对称加密——加密解密用同一个密钥。</p>
+
+<div class="task">
+  <h3>任务A: AES-GCM 加密解密完整流程</h3>
+  <p>三个步骤：生成密钥 → 加密(明文 + IV → 密文) → 解密(密文 + IV → 明文)</p>
+  <div class="question">思考：什么是 IV（初始化向量）？为什么每次加密都要用不同的 IV？</div>
+  <div class="question">思考：GCM 模式比 ECB 模式安全在哪里？密文长度和明文长度有什么关系？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/encrypt</p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/AesGcmParams</p>
+  <textarea id="plainText">这是需要加密的秘密数据 - 来自Postscript数字遗产平台</textarea>
+  <button onclick="runA()">加密并解密</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 密钥导出与导入</h3>
+  <p>场景：服务端生成 AES 密钥，传给前端使用。密钥需要导出为 raw 字节，再导入回来。</p>
+  <div class="question">思考：exportKey('raw') 和 exportKey('jwk') 有什么区别？什么场景用哪个？</div>
+  <div class="question">思考：密钥通过网络传输安全吗？实际中应该怎么安全地分发密钥？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/exportKey</p>
+  <button onclick="runB()">导出导入密钥</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 密码派生密钥 (PBKDF2)</h3>
+  <p>用 PBKDF2 把用户输入的密码变成 AES 密钥。这模拟了 SKF 用 PIN 保护数据的场景。</p>
+  <div class="question">思考：为什么不直接用密码当密钥？Salt 的作用是什么？迭代次数为什么这么大（10万次）？</div>
+  <div class="question">对照 SKF：SKF_VerifyPIN 验证PIN后才能使用密钥。PBKDF2 的思路和它有什么异同？</div>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/SubtleCrypto/deriveKey</p>
+  <p class="link">参考：https://developer.mozilla.org/zh-CN/docs/Web/API/Pbkdf2Params</p>
+  <button onclick="runC()">用密码加密</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// ============ 任务A: 请补全 ============
+async function runA() {
+  clear();
+  // TODO: 完整的 AES-GCM 加解密流程
+  //
+  // 步骤1 - 生成AES密钥:
+  //   crypto.subtle.generateKey(
+  //     { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+  //   )
+  //
+  // 步骤2 - 生成IV (12字节随机数):
+  //   crypto.getRandomValues(new Uint8Array(12))
+  //
+  // 步骤3 - 加密:
+  //   crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext)
+  //
+  // 步骤4 - 解密:
+  //   crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
+  //
+  // 步骤5 (可选) - 用错误的IV解密，观察是否会失败
+}
+
+
+// ============ 任务B: 请补全 ============
+async function runB() {
+  clear();
+  // TODO: 密钥导出与导入
+  //
+  // 1. generateKey 生成 AES-256 密钥
+  // 2. exportKey('raw', key) 导出为字节
+  // 3. importKey('raw', rawBytes, { name: 'AES-GCM' }, true, ['encrypt','decrypt']) 导入
+  // 4. 用导入的密钥加密，用原密钥解密，验证一致
+}
+
+
+// ============ 任务C: 请补全 ============
+async function runC() {
+  clear();
+  // TODO: PBKDF2 密码派生密钥
+  //
+  // 1. importKey('raw', TextEncoder.encode(password), 'PBKDF2', false, ['deriveKey'])
+  //    把密码变成基础密钥
+  //
+  // 2. deriveKey(
+  //      { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+  //      baseKey,
+  //      { name: 'AES-GCM', length: 256 },
+  //      true, ['encrypt', 'decrypt']
+  //    )
+  //    从密码派生出 AES 密钥
+  //
+  // 3. 用派生的密钥加密一些数据
+  // 4. 用同样的密码+salt再次派生密钥，解密验证
+}
+</script>
+</body>
+</html>

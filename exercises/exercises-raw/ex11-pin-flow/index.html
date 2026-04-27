@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习11: 模拟 SKF PIN 认证流程</title>
+<style>
+body { font-family: monospace; max-width: 750px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+.question { color: #a8d8ea; background: #0f3460; padding: 4px 8px; border-radius: 3px; margin: 6px 0; display: inline-block; }
+.link { color: #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 150px; white-space: pre-wrap; margin-top: 16px; font-size: 13px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 4px; }
+button:disabled { background: #555; cursor: not-allowed; }
+input { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px 10px; border-radius: 4px; width: 200px; }
+.panel { display: inline-block; vertical-align: top; width: 48%; }
+</style>
+</head>
+<body>
+<h1>练习11: 模拟 SKF PIN 认证流程（综合练习）</h1>
+
+<p><b>综合练习</b>：把前面10个练习的知识串起来，模拟 SKF 设备的完整操作流程。需要你自己实现设备状态管理和所有操作。</p>
+
+<div class="task">
+  <h3>需求说明</h3>
+  <p>模拟 SKF 设备，实现以下功能：</p>
+  <ol>
+    <li><b>枚举设备</b> — 返回模拟设备列表</li>
+    <li><b>连接设备</b> — 模拟异步连接（500ms延迟）</li>
+    <li><b>验证PIN</b> — 正确PIN为 "12345678"，最多尝试5次，超限锁定</li>
+    <li><b>SM2签名</b> — PIN验证后才能签名</li>
+    <li><b>SM4加密</b> — PIN验证后才能加密</li>
+    <li><b>断开连接</b> — 清除所有状态</li>
+  </ol>
+
+  <div class="question">思考：怎么管理状态？连接、PIN验证、锁定——这些状态之间是什么关系？</div>
+  <div class="question">思考：未连接时能不能验证PIN？未验证PIN时能不能签名？怎么在代码中约束这些？</div>
+  <div class="question">思考：PIN 锁定后应该怎么办？（提示：SKF_UnblockPIN）</div>
+</div>
+
+<div class="panel">
+  <div class="task">
+    <h3>操作按钮</h3>
+    <button onclick="doEnumDev()">1. 枚举设备</button>
+    <button onclick="doConnect()">2. 连接设备</button><br>
+    <button onclick="doVerifyPIN()">3. 验证PIN</button>
+    <button onclick="doSign()" id="btnSign" disabled>4. SM2签名</button><br>
+    <button onclick="doEncrypt()" id="btnEnc" disabled>5. SM4加密</button>
+    <button onclick="doDisconnect()">6. 断开</button><br><br>
+    <label>PIN码: <input id="pinInput" value="12345678" type="password"></label>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="task">
+    <h3>设备状态面板</h3>
+    <div>连接: <span id="devStatus">未连接</span></div>
+    <div>PIN: <span id="pinStatus">未验证</span></div>
+    <div>重试: <span id="retryStatus">-</span></div>
+  </div>
+</div>
+
+<div style="clear:both">
+  <button onclick="doFullFlow()">一键运行完整流程</button>
+  <button onclick="clearO()">清空输出</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sm-crypto/dist/sm4.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clearO() { out.textContent = ''; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function strToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// ============ TODO: 实现设备状态管理 ============
+//
+// 你需要设计一个 device 对象来管理状态，至少包含：
+// - connected (boolean)
+// - pinVerified (boolean)
+// - pinRetries (剩余尝试次数)
+// - sm2KeyPair (SM2密钥对)
+// - sm4Key (SM4密钥)
+//
+// 还需要一个 updateStatus() 函数来更新界面上的状态显示。
+// 以及控制按钮的启用/禁用状态。
+
+
+// ============ TODO: 实现以下函数 ============
+
+// 对应 SKF_EnumDev
+function doEnumDev() {
+  // TODO: 返回模拟设备列表
+}
+
+// 对应 SKF_ConnectDev
+async function doConnect() {
+  // TODO: 模拟异步连接
+  // 提示：await sleep(500)
+}
+
+// 对应 SKF_VerifyPIN
+function doVerifyPIN() {
+  // TODO: 验证PIN
+  // 正确PIN: "12345678"
+  // 错误时减少重试次数，到0时锁定
+}
+
+// 对应 SKF_ECCSignData
+function doSign() {
+  // TODO: SM2签名
+  // 前置条件: 已连接 且 PIN已验证
+  // 1. 如果没有密钥对，先生成 sm2.generateKeyPairHex()
+  // 2. sm2.doSignature() 签名
+  // 3. sm2.doVerifySignature() 验签
+}
+
+// 对应 SKF_Encrypt (SM4)
+function doEncrypt() {
+  // TODO: SM4加解密
+  // 前置条件: 已连接 且 PIN已验证
+  // 1. sm4.encrypt() 加密
+  // 2. sm4.decrypt() 解密
+  // 3. 验证一致
+}
+
+// 对应 SKF_DisConnectDev
+function doDisconnect() {
+  // TODO: 清除所有状态
+}
+
+// ============ TODO: 实现一键完整流程 ============
+async function doFullFlow() {
+  // TODO: 按顺序调用上面的所有函数
+  // 每步之间加 await sleep(300) 让输出更清晰
+  // 最后打印 SKF C 函数 → JS 函数 对照表
+}
+</script>
+</body>
+</html>

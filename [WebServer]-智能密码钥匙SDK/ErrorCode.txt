@@ -1,0 +1,404 @@
+
+#define API_DC_SUCCESS 0 ///< 正确的状态
+#define API_DS_SUCCESS "Success"
+#define BASE_ERR_CODE 9000         ///< 基础错误码
+#define API_ERR_DC_NO_SUPPORT 9999 ///< 不支持的接口
+#define API_ERR_DS_NO_SUPPORT "Not Supported API"
+
+#define API_ERR_DC_UKEY_NOT_AUTH 9001 ///< ukey 未授权
+#define API_ERR_DS_UKEY_NOT_AUTH "Ukey has been unauthorized"
+
+#define API_ERR_DC_UKEY_NOT_INSERT 9002 ///< ukey 没有插入
+#define API_ERR_DS_UKEY_NOT_INSERT "Ukey has been not insert"
+
+#define API_ERR_DC_PBDATA_DISCORRECT 9003 ///< PBDATA不正确
+#define API_ERR_DS_PBDATA_DISCORRECT "PbData is discorrected"
+
+#define API_ERR_DC_NEED_USER_PIN 9004 ///< 验证PIN失败:需要一个用户PIN
+#define API_ERR_DS_NEED_USER_PIN "Need a correct User PIN"
+
+#define API_ERR_DC_PARAM_ERROR 9005 ///< 参数错误
+#define API_ERR_DS_PARAM_ERROR "Request param not correct"
+
+#define API_ERR_DC_RSA_SIGN_FAILED 9006 ///< RSA签名失败
+#define API_ERR_DS_RSA_SIGN_FAILED "RSA sign failed"
+
+#define API_ERR_DC_ECC_SIGN_FAILED 9007 ///< ECC签名失败
+#define API_ERR_DS_ECC_SIGN_FAILED "ECC sign failed"
+
+#define API_ERR_DC_USERNAME_SIZE_ERROR 9008 ///< Username 长度超长
+#define API_ERR_DS_USERNAME_SIZE_ERROR "Username length exceeds the limit"
+
+#define API_ERR_DC_WRITE_USERNAME_FAILED 9009 ///< 写Username 失败
+#define API_ERR_DS_WRITE_USERNAME_FAILED "Write username failed"
+
+#define API_ERR_DC_GET_USERNAME_FAILED 9010 ///< 读Username 失败
+#define API_ERR_DS_GET_USERNAME_FAILED "Get username failed"
+
+#define API_ERR_DC_RANDOM_SIZE_ERROR 9011 ///< Random 长度超长
+#define API_ERR_DS_RANDOM_SIZE_ERROR "Random length exceeds the limit"
+
+#define API_ERR_DC_RANDOM_GENERATE_FAILED 9012 ///< Random生成失败
+#define API_ERR_DS_RANDOM_GENERATE_FAILED "Random generate failed"
+
+#define API_ERR_DC_RSA_PB_DATA_SIZE_ERROR 9013 ///< Rsa 签名的数据长度超长
+#define API_ERR_DS_RSA_PB_DATA_SIZE_ERROR "RSA 'pbSignature length' exceeds the limit"
+
+#define API_ERR_DC_RSA_PB_DATA_DECODE_FAILED 9014 ///< Rsa 签名的数据解码失败
+#define API_ERR_DS_RSA_PB_DATA_DECODE_FAILED "RSA 'pbSignature' decode failed"
+
+#define API_ERR_DC_RSA_SIGNATURE_VERIFY_FAILED 9015 ///< Rsa 签名的数据验证失败
+#define API_ERR_DS_RSA_SIGNATURE_VERIFY_FAILED "RSA 'pbSignature' verify failed"
+
+#define API_ERR_DC_ECC_PB_DATA_SIZE_ERROR 9016 ///< ECC 签名的数据长度超长
+#define API_ERR_DS_ECC_PB_DATA_SIZE_ERROR "ECC signature length exceeds the limit"
+
+#define API_ERR_DC_ECC_PB_DATA_DECODE_FAILED 9017 ///< ECC 签名的数据解码失败
+#define API_ERR_DS_ECC_PB_DATA_DECODE_FAILED "ECC signature decode failed"
+
+#define API_ERR_DC_ECC_SIGNATURE_VERIFY_FAILED 9018 ///< ECC 签名的数据验证失败
+#define API_ERR_DS_ECC_SIGNATURE_VERIFY_FAILED "ECC signature verify failed"
+
+#define API_ERR_DC_ECC_IMPORT_KEY_PAIR_FAILED 9019 ///< ECC 导入key-pair失败
+#define API_ERR_DS_ECC_IMPORT_KEY_PAIR_FAILED "ECC import key-pair  failed"
+
+#define API_ERR_DC_ECC_ENCRYPT_FAILED 9019 ///< ECC 加密失败
+#define API_ERR_DS_ECC_ENCRYPT_FAILED "ECC encrypt  failed"
+
+#define API_ERR_DC_ECC_DATA_ERROR 9020 ///< ECC 加密的数据长度超长
+#define API_ERR_DS_ECC_DATA_ERROR "ECC data length exceeds the limit or data is null"
+
+#define API_ERR_DC_ECC_DATA_DECODE_FAILED 9021 ///< ECC 密文解码失败
+#define API_ERR_DS_ECC_DATA_DECODE_FAILED "ECC data decode failed"
+
+#define API_ERR_DC_ECC_DECRYPT_FAILED 9022 ///< ECC 解密失败
+#define API_ERR_DS_ECC_DECRYPT_FAILED "ECC decrypt  failed"
+
+#define API_ERR_DC_ECC_PUB_ERROR 9023 ///< ECC 公钥错误
+#define API_ERR_DS_ECC_PUB_ERROR "ECC public key is error"
+
+#define API_ERR_DC_ECC_PRI_ERROR 9024 ///< ECC 私钥错误
+#define API_ERR_DS_ECC_PRI_ERROR "ECC private key is error"
+
+#define API_ERR_DC_ECC_DATA_EMPTY_ERROR 9025 ///< ECC 明文为空
+#define API_ERR_DS_ECC_DATA_EMPTY_ERROR "ECC data empty"
+
+#define API_ERR_DC_ECC_ENC_DATA_ERROR 9026 ///< ECC 密文长度超长
+#define API_ERR_DS_ECC_ENC_DATA_ERROR "ECC encrypt data length exceeds the limit"
+
+#define API_ERR_DC_HASH_DATA_ERROR 9027 ///< Hash 数据长度超长
+#define API_ERR_DS_HASH_DATA_ERROR "Hash data length exceeds the limit"
+
+#define API_ERR_DC_HASH_FAILED 9028 ///< Hash 操作失败
+#define API_ERR_DS_HASH_FAILED "Hash failed"
+
+#define API_ERR_DC_MAC_DATA_ERROR 9028 ///< MAC 数据长度超长
+#define API_ERR_DS_MAC_DATA_ERROR "Mac data length exceeds the limit"
+
+#define API_ERR_DC_RSA_PUB_ERROR 9029 ///< RSA 公钥错误
+#define API_ERR_DS_RSA_PUB_ERROR "RSA public key is error"
+
+#define API_ERR_DC_RSA_PRI_ERROR 9030 ///< RSA 私钥错误
+#define API_ERR_DS_RSA_PRI_ERROR "RSA private key is error"
+
+#define API_ERR_DC_RSA_ENCRYPT_FAILED 9031 ///< RSA 加密 操作失败
+#define API_ERR_DS_RSA_ENCRYPT_FAILED "RSA encrypt failed"
+
+#define API_ERR_DC_RSA_DATA_ERROR 9032 ///< RSA 数据错误
+#define API_ERR_DS_RSA_DATA_ERROR "RSA data is error"
+
+#define API_ERR_DC_RSA_DECRYPT_FAILED 9033 ///< RSA 解密 操作失败
+#define API_ERR_DS_RSA_DECRYPT_FAILED "RSA decrypt failed"
+
+#define API_ERR_DC_KEY_VALUE_K_ERROR 9034 ///< key-value错误 空
+#define API_ERR_DS_KEY_VALUE_K_ERROR "key-value key is empty"
+
+#define API_ERR_DC_KEY_VALUE_V_ERROR 9035 ///< key-value错误 空
+#define API_ERR_DS_KEY_VALUE_V_ERROR "key-value value is empty"
+
+#define API_ERR_DC_KEY_VALUE_VLEN_ERROR 9036 ///< key-value错误 超长
+#define API_ERR_DS_KEY_VALUE_VLEN_ERROR "key-value key is error: Key value can't more than 1024 bytes!"
+
+#define API_ERR_DC_KEY_VALUE_KLEN_ERROR 9037 ///< key-value错误 超长
+#define API_ERR_DS_KEY_VALUE_KLEN_ERROR "key-value value is error: Key name can't more than 128 bytes"
+
+#define API_ERR_DC_KEY_VALUE_K_REPEAT_ERROR 9038 ///< key-value错误
+#define API_ERR_DS_KEY_VALUE_K_REPEAT_ERROR "key-value key is repeat"
+
+#define API_ERR_DC_KEY_VALUE_WRITE_FAILED 9039 ///< key-value写入错误
+#define API_ERR_DS_KEY_VALUE_WRITE_FAILED "key-value write failed"
+
+#define API_ERR_DC_KEY_VALUE_K_NOT_EXIST_ERROR 9040 ///< key-value错误 不存在
+#define API_ERR_DS_KEY_VALUE_K_NOT_EXIST_ERROR "key-value key is not exist"
+
+#define API_ERR_DC_KEY_VALUE_DEL_FAILED 9041 ///< key-value删除错误
+#define API_ERR_DS_KEY_VALUE_DEL_FAILED "key-value delete failed"
+
+#define API_ERR_DC_IMPORT_CERT_FAILED 9042 ///< 证书导入失败
+#define API_ERR_DS_IMPORT_CERT_FAILED "Cert import failed"
+
+#define API_ERR_DC_CERT_NOT_EXIST_ERROR 9043 ///< 证书没有找到
+#define API_ERR_DS_CERT_NOT_EXIST_ERROR "Cert is not exist"
+
+#define API_ERR_DC_EXPORT_CERT_FAILED 9044 ///< 证书导出失败
+#define API_ERR_DS_EXPORT_CERT_FAILED "Cert export failed"
+
+#define API_ERR_DC_EXPORT_PUB_FAILED 9045 ///< 公钥导出失败
+#define API_ERR_DS_EXPORT_PUB_FAILED "Public key export failed"
+
+#define API_ERR_DC_VERIFY_PIN_FAILED 9046 ///< 验证PIN失败
+#define API_ERR_DS_VERIFY_PIN_FAILED "Pin verfiy failed"
+
+#define API_ERR_DC_GEN_CODE_FAILED 9047 ///< 生成挑战码失败
+#define API_ERR_DS_GEN_CODE_FAILED "Challenge code generate failed"
+
+#define API_ERR_DC_CLCODE_EXPIRE 9048 ///< 挑战码超时
+#define API_ERR_DS_CLCODE_EXPIRE "Challenge code expire in"
+
+#define API_ERR_DC_ASCODE_EXPIRE 9049 ///< 应答码超时
+#define API_ERR_DS_ASCODE_EXPIRE "Answer code expire in"
+
+#define API_ERR_DC_RMUB_PIN_FAILED 9050 ///< 远程解锁失败
+#define API_ERR_DS_RMUB_PIN_FAILED "Remote unblock user pin failed"
+
+#define API_ERR_DC_ECC_EXPORT_PUB_FAILED 9051 ///< ECC导出公钥失败
+#define API_ERR_DS_ECC_EXPORT_PUB_FAILED "ECC public key export failed"
+
+#define API_ERR_DC_RSA_EXPORT_PUB_FAILED 9052 ///< RSA导出公钥失败
+#define API_ERR_DS_RSA_EXPORT_PUB_FAILED "RSA public key export failed"
+
+#define API_ERR_DC_MAC_VERIFY_FAILED 9053 ///< MAC验证失败
+#define API_ERR_DS_MAC_VERIFY_FAILED "MAC verify failed"
+
+#define API_ERR_DC_KEY_VALUE_READ_FAILED 9054 ///< key-value读取错误
+#define API_ERR_DS_KEY_VALUE_READ_FAILED "key-value read failed"
+
+#define API_ERR_DC_KEY_VALUE_GET_LIST_FAILED 9055 ///< key-value读取错误
+#define API_ERR_DS_KEY_VALUE_GET_LIST_FAILED "key-value get list failed"
+
+#define API_ERR_DC_PIN_MODIFY_FAILED 9056 ///< 修改PIN失败
+#define API_ERR_DS_PIN_MODIFY_FAILED "Pin modify failed"
+
+#define API_ERR_DC_BUF_LEN_ERROR 9057 ///< 缓冲区长度错误
+#define API_ERR_DS_BUF_LEN_ERROR "Buffer length error"
+
+#define API_ERR_DC_RSA_KEY_TYPE_ERROR 9058 ///< rsa key type错误
+#define API_ERR_DS_RSA_KEY_TYPE_ERROR "RSA key type error"
+
+#define API_ERR_DC_RSA_IMPORT_KEY_PAIR_FAILED 9059 ///< RSA 导入key-pair失败
+#define API_ERR_DS_RSA_IMPORT_KEY_PAIR_FAILED "RSA import key-pair  failed"
+
+#define API_ERR_DC_IMPORT_CUSTOM_CERT_FAILED 9060 ///< 导入自定义证书失败
+#define API_ERR_DS_IMPORT_CUSTOM_CERT_FAILED "Import custom cert failed."
+
+#define API_ERR_DC_EXPORT_CUSTOM_CERT_FAILED 9061 ///< 导出自定义证书失败
+#define API_ERR_DS_EXPORT_CUSTOM_CERT_FAILED "Export custom cert failed."
+
+#define API_ERR_DC_SIGN_CUSTOM_CERT_FAILED 9062 ///< 签名自定义证书的签名失败
+#define API_ERR_DS_SIGN_CUSTOM_CERT_FAILED "Sign custom cert signature failed."
+
+#define API_ERR_DC_UKEY_MEM_NOT_ENOUGH 9063 ///< key存储空间不够
+#define API_ERR_DS_UKEY_MEM_NOT_ENOUGH "UKey has not enough storage."
+
+#define API_ERR_DC_KEY_PARSE_FAILED 9064 ///< key存储空间不够
+#define API_ERR_DS_KEY_PARSE_FAILED "Key parse failed."
+
+#define API_ERR_DC_KEYID_ERROR 9065 ///< 密钥KeyId错误
+#define API_ERR_DS_KEYID_ERROR "KeyId error."
+
+#define API_ERR_DC_KEYVALUE_ERROR 9066 ///< SM4密钥值错误
+#define API_ERR_DS_KEYVALUE_ERROR "SM4 KeyValue error."
+
+#define API_ERR_DC_Write_Sm4Key_FAILED 9067 ///< 预制SM4密钥失败
+#define API_ERR_DS_Write_Sm4Key_FAILED "Write SM4 key failed."
+
+#define API_ERR_DC_NO_FIND_KEYID_ERROR 9068 ///< 没有对应的KeyId
+#define API_ERR_DS_NO_FIND_KEYID_ERROR "No Find KeyId."
+
+#define API_ERR_DC_Update_Sm4Key_FAILED 9069 ///< 更新SM4密钥失败
+#define API_ERR_DS_Update_Sm4Key_FAILED "Update SM4 key failed."
+
+#define API_ERR_DC_Delete_Sm4Key_FAILED 9070 ///< 删除SM4密钥失败
+#define API_ERR_DS_Delete_Sm4Key_FAILED "Delete SM4 key failed."
+
+#define API_ERR_DC_DATA_ERROR 9071 ///< 明文数据错误
+#define API_ERR_DS_DATA_ERROR "SM4 Encrypt Data  error."
+
+#define API_ERR_DC_SGD_ERROR 9072 ///< 算法标识错误
+#define API_ERR_DS_SGD_ERROR "Key algorithm error."
+
+#define API_ERR_DC_IV_ERROR 9073 ///< IV值错误
+#define API_ERR_DS_IV_REEOR "IV value error."
+
+#define API_ERR_DC_SM4_ENCRYPT_FAILED 9074 ///< SM4加密数据失败
+#define API_ERR_DS_SM4_ENCRYPT_FAILED "SM4 Encrypt data failed."
+
+#define API_ERR_DC_SM4_DECRYPT_DATA_LENGTH_ERROR 9075 ///< SM4密文数据长度错误
+#define API_ERR_DS_SM4_DECRYPT_DATA_LENGTH_ERROR "SM4 Decpypt data length error."
+
+#define API_ERR_DC_SM4_DECRYPT_DATA_ERROR 9076 ///< SM4密文数据错误
+#define API_ERR_DS_SM4_DECRYPT_DATA_ERROR "SM4 Decpypt data error."
+
+#define API_ERR_DC_SM4_DECRYPT_FAILED 9077 ///< SM4 解密数据失败
+#define API_ERR_DS_SM4_DECRYPT_FAILED "SM4 Decrypt data failed."
+
+#define API_ERR_DC_Get_Sm4Key_FAILED 9078 ///< 根据keyid获取密钥值失败
+#define API_ERR_DS_Get_Sm4Key_FAILED "Get SM4 key failed."
+
+#define API_ERR_DC_KEY_DECODE_BASE64_ERROR 9079 ///< 对base64密钥解码失败
+#define API_ERR_DS_KEY_DECODE_BASE64_ERROR "Base64 Key decode error"
+
+#define API_ERR_DC_KEYID_ENCRYPT_FAILED 9080 ///< 使用keyid加密数据失败
+#define API_ERR_DS_KEYID_ENCRYPT_FAILED "KeyId Encrypt failed"
+
+#define API_ERR_DC_KEYID_DECRYPT_FAILED 9081 ///< 使用keyid解密数据失败
+#define API_ERR_DS_KEYID_DECRYPT_FAILED "KeyId Decrypt failed"
+
+#define API_ERR_DC_SM4KEY_FULL 9082 ///< SM4密钥文件已满
+#define API_ERR_DS_SM4KEY_FULL "SM4 Key File FULL"
+
+#define API_ERR_DC_SM4KEYID__ALREADY_EXISTS 9083 ///< SM4密钥id已存在
+#define API_ERR_DS_SM4KEYID__ALREADY_EXISTS "SM4 Keyid already exists"
+
+#define API_ERR_DC_SM4KEYFILE_NO_EXIST 9084 ///< SM4密钥文件不存在
+#define API_ERR_DS_SM4KEYFILE_NO_EXIST "SM4 Key file no exist"
+
+#define API_ERR_DC_INITDEV_FAILED 9085 ///< 初始化设备失败
+#define API_ERR_DS_INITDEV_FAILED "Initdev failed"
+
+#define API_ERR_DC_NO_ROOM 9086 ///< KEY空间不足
+#define API_ERR_DS_NO_ROOM "UKEY IS NO ROOM"
+
+#define API_ERR_DC_GET_MACCPUID_FAILED 9087 ///< 获取机器码失败
+#define API_ERR_DS_GET_MACCPUID_FAILED "Get Machine code failed"
+
+#define API_ERR_DC_Verify_MACCPUID_FAILED 9088 ///< 验证机器码不正确
+#define API_ERR_DS_Verify_MACCPUID_FAILED " Machine code Incorrect"
+
+#define API_ERR_DC_DATA_LENGTH_OVERFLOW 9089 ///< 数据长度溢出
+#define API_ERR_DS_DATA_LENGTH_OVERFLOW "Data Length Overflow . "
+
+#define API_ERR_DC_WRITE_FILE_FAILED 9090 ///< 写入文件失败
+#define API_ERR_DS_WRITE_FILE_FAILED "Write File Failed."
+
+#define API_ERR_DC_FILE_NO_EXIST 9091 ///< 文件不存在
+#define API_ERR_DS_FILE_NO_EXIST "File no exist"
+
+#define API_ERR_DC_READ_FILE_FAILED 9092 ///< 读取文件失败
+#define API_ERR_DS_READ_FILE_FAILED "Read File Failed"
+
+#define API_ERR_DC_SN_FAILED 9093 ///< 获取序列号失败
+#define API_ERR_DS_SN_FAILED "Get Serial Number Failed"
+
+#define API_ERR_DC_HASH_TYPE_ERROR 9094 ///< Hash 类型不支持
+#define API_ERR_DS_HASH_TYPE_ERROR "Hash type error"
+
+#define API_ERR_DC_MAC_TYPE_ERROR 9095 ///< MAC 分组算法类型不支持
+#define API_ERR_DS_MAC_TYPE_ERROR "Mac type error"
+
+#define API_ERR_DC_HMAC_CHECKING_ERROR 9096 ///< 对Hmac消息鉴别码认证失败
+#define API_ERR_DS_HMAC_CHECKING_ERROR "Hmac Checking error"
+
+#define API_ERR_DC_HMAC_FAILED 9097
+#define API_ERR_DS_HMAC_FAILED "Hmac Verify error" // 计算Hmac消息鉴别码失败
+
+#define API_ERR_DC_MAC_CHECKING_FAILED 9098 ///< MAC验证失败
+#define API_ERR_DS_MAC_CHECKING_FAILED "Mac Checking error"
+
+#define API_ERR_DC_ECC_PB_DATA_LEN_ERR_FAILED 9099 ///< ECC 签名的数据解码失败,签名数据长度不对
+#define API_ERR_DS_ECC_PB_DATA_LEN_ERR_FAILED "ECC signature length exception"
+
+#define API_ERR_DC_CONTAINER_NOT_FOUND 9100 ///< 容器不存在
+#define API_ERR_DS_CONTAINER_NOT_FOUND "Container not found"
+
+#define API_ERR_DC_RSAKEY_NOT_FOUND 9101 ///< rsa密钥不存在
+#define API_ERR_DS_RSAKEY_NOT_FOUND "RSA Keypair not found"
+
+#define API_ERR_DC_SM2KEY_NOT_FOUND 9102 ///< sm2密钥不存在
+#define API_ERR_DS_SM2KEY_NOT_FOUND "SM2 Keypair not found"
+
+#define API_ERR_DC_KEY_NOT_FOUND 9103 ///< 密钥不存在
+#define API_ERR_DS_KEY_NOT_FOUND "Keypair not found"
+
+#define API_ERR_DC_ENCRYPT_FAILED 9104 ///< 对称加密失败
+#define API_ERR_DS_ENCRYPT_FAILED "encrypt failed"
+
+#define API_ERR_DC_DECRYPT_FAILED 9105 ///< 对称解密失败
+#define API_ERR_DS_DECRYPT_FAILED "decrypt failed"
+
+#define API_ERR_DC_ENUM_CONTAINER_FAILED 9106 ///< 获取容器列表失败
+#define API_ERR_DS_ENUM_CONTAINER_FAILED "get container list failed"
+
+#define API_ERR_DC_ENUM_CERT_FAILED 9107 ///< 获取证书列表失败
+#define API_ERR_DS_ENUM_CERT_FAILED "get certificate list failed"
+
+#define API_ERR_DC_ALG_TYPE_WRONG 9108 ///< 算法类型错误
+#define API_ERR_DS_ALG_TYPE_WRONG "alg type wrong"
+
+#define API_ERR_DC_SKF_DRIVER_WRONG 9109 ///< 查找驱动错误
+#define API_ERR_DS_SKF_DRIVER_WRONG "skf driver not found"
+
+#define API_ERR_DC_SKF_GET_DEVICE_FAILED 9110 ///< 查找设备失败
+#define API_ERR_DS_SKF_GET_DEVICE_FAILED "skf device not found"
+
+#define API_ERR_DC_MAC_FAILED 9111
+#define API_ERR_DS_MAC_FAILED "mac generate error" // 计算mac消息鉴别码失败
+
+#define ERR_LOG_SYS_FAILED 801 ///< 系统日志错误
+#define ERR_SYS_FAILED 802     ///< 系统错误
+
+/////< 通用错误码定义
+
+#define AD_UKEY_COMMON_HANDLE_WRONG 1000 ///< ukey句柄错误
+#define AD_UKEY_COMMON_HANDLE_WRONG_STR "common error: ukey handle wrong."
+
+#define AD_UKEY_COMMON_BUFFER_SIZE_NOT_ENOUGH 1001 ///< ukey缓冲区太小
+#define AD_UKEY_COMMON_BUFFER_SIZE_NOT_ENOUGH_STR "common error: ukey need enough buffer."
+
+#define AD_UKEY_COMMON_POINTER_WRONG 1002 ///< ukey指针错误
+#define AD_UKEY_COMMON_POINTER_WRONG_STR "common error: ukey pointer not valid."
+
+#define AD_UKEY_COMMON_INIT_ACTION_ERROR 1003 ///< ukey初始化行为操作失败
+#define AD_UKEY_COMMON_INIT_ACTION_ERROR_STR "common error: ukey first step failed."
+
+#define AD_UKEY_COMMON_ALG_ERROR 1004 ///< 对称算法错误或不支持
+#define AD_UKEY_COMMON_ALG_ERROR_STR  "common error: cipher wrong or not supporrted."
+
+#define AD_UKEY_COMMON_CONTAINER_ERROR 1005 ///< 容器错误或者容器类型不存在
+#define AD_UKEY_COMMON_CONTAINER_ERROR_STR "common error: ukey container wrong."
+
+#define AD_UKEY_COMMON_PUBKEY_ERROR 1006 ///< 公钥解析错误或者公钥不对
+#define AD_UKEY_COMMON_PUBKEY_ERROR_STR "common error: public key parse failed."
+
+#define AD_UKEY_COMMON_DECRYPT_BLOCK_ERROR 1007 ///< 加密块大小错误
+#define AD_UKEY_COMMON_DECRYPT_BLOCK_ERROR_STR "common error: cipher decrypt failed which cipher block size wrong."
+
+#define AD_UKEY_COMMON_CONTAINER_TYPE_ERROR 1008 ///< 容器类型错误
+#define AD_UKEY_COMMON_CONTAINER_TYPE_ERROR_STR "common error: ukey container type wrong."
+
+#define AD_UKEY_COMMON_JSON_PARAMS_WRONG 1009 ///< 参数解析错误
+#define AD_UKEY_COMMON_JSON_PARAMS_WRONG_STR "common error: json data parse failed."
+
+#define AD_UKEY_COMMON_DEVICE_CONNECT_FAILED 1010 ///< ukey连接失败
+#define AD_UKEY_COMMON_DEVICE_CONNECT_FAILED_STR "common error: ukey connect failed."
+
+#define AD_UKEY_COMMON_DEVICE_EMPTY 1011 ///<  设备列表为空
+#define AD_UKEY_COMMON_DEVICE_EMPTY_STR "common error: ukey device list empty."
+
+#define AD_UKEY_COMMON_DEVICE_CURRENT_NO_SET 1012 ///<  设备未指定
+#define AD_UKEY_COMMON_DEVICE_CURRENT_NO_SET_STR "common error: ukey device need be set."
+
+#define AD_UKEY_COMMON_DRIVER_EMPTY 1013 ///<  驅動列表为空
+#define AD_UKEY_COMMON_DRIVER_EMPTY_STR "common error: skf driver list empty"
+
+#define AD_UKEY_COMMON_DRIVER_CURRENT_NO_SET 1014 ///<  驱动未指定
+#define AD_UKEY_COMMON_DRIVER_CURRENT_NO_SET_STR "common error: ukey skf drvier need be set."
+
+#define AD_UKEY_COMMON_PARAMS_WRONG 1015 ///< 参数错误
+#define AD_UKEY_COMMON_PARAMS_WRONG_STR "common error: param wrong."
+
+#define AD_UKEY_COMMON_PIN_BLOCK 1016 ///< pin锁死
+#define AD_UKEY_COMMON_PIN_BLOCK_STR "common error: pin was locked."
+
+#define AD_UKEY_COMMON_CONTAINER_TYPE_WRONG 1017 ///< 容器类型错误
+#define AD_UKEY_COMMON_CONTAINER_TYPE_WRONG_STR "common error: ukey container type wrong" 

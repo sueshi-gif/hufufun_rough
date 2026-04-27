@@ -1,0 +1,6 @@
+
+1、linux环境使用动态库时，需要将SKF库放到/usr/local/lib目录，需要调用动态库的程序有root权限
+
+2、中间件为.rpm   .deb文件，动态库为.so文件
+
+3、麒麟arm64、统信arm64、ubuntu arm64 安装包 ----------通用arm64目录

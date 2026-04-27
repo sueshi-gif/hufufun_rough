@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>虎符盾 - UKEY 登录</title>
+    <script src="js/usbkey.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f5f0e8;
+            color: #3d3833;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .brand { text-align: center; margin-bottom: 32px; }
+        .brand-title {
+            font-size: 28px;
+            font-weight: 500;
+            color: #524c48;
+            letter-spacing: 0.5px;
+            font-style: italic;
+        }
+        .brand-subtitle { font-size: 14px; color: #8c857c; margin-top: 6px; }
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 24px;
+            padding: 28px 24px 32px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 20px rgba(82, 76, 72, 0.06);
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #3d3833;
+            text-align: center;
+            margin-bottom: 22px;
+        }
+        .ukey-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e3db;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            background: #faf8f4;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #c8b596;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+        .status-dot.connected { background: #7aad7a; }
+        .status-dot.error { background: #c8836e; }
+        .status-text { font-size: 14px; color: #695853; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #695853;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e3db;
+            border-radius: 14px;
+            font-size: 15px;
+            color: #3d3833;
+            background: #fff;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-group input:focus {
+            border-color: #ad9261;
+            box-shadow: 0 0 0 3px rgba(173, 146, 97, 0.08);
+        }
+        .form-group input::placeholder { color: #b5aea3; }
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: #ad9261;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .submit-btn:hover { opacity: 0.92; }
+        .submit-btn:active { transform: scale(0.98); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .error-msg {
+            display: none;
+            font-size: 13px;
+            color: #c8836e;
+            background: #f3e6e2;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .error-msg.show { display: block; }
+        .sn-display {
+            font-size: 11px;
+            color: #b5aea3;
+            text-align: center;
+            margin-top: 12px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="brand">
+        <div class="brand-title">HuFuDun.</div>
+        <div class="brand-subtitle">国密硬件令牌多方审批系统</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">UKEY 身份验证</div>
+
+        <div class="ukey-status" id="ukeyStatus">
+            <div class="status-dot" id="statusDot"></div>
+            <span class="status-text" id="statusText">正在检测 UKEY...</span>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <form id="pinForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="pin">UKEY PIN 码</label>
+                <input type="password" id="pin" placeholder="请输入 PIN 码" autocomplete="off" required maxlength="16">
+            </div>
+            <button type="submit" class="submit-btn" id="submitBtn" disabled>验证 PIN 并登录</button>
+        </form>
+
+        <div class="sn-display" id="snDisplay"></div>
+    </div>
+
+    <script>
+        let ukeyReady = false
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg')
+            el.textContent = msg
+            el.classList.add('show')
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').classList.remove('show')
+        }
+
+        function setStatus(state, text) {
+            const dot = document.getElementById('statusDot')
+            const statusText = document.getElementById('statusText')
+            dot.className = 'status-dot' + (state ? ' ' + state : '')
+            statusText.textContent = text
+        }
+
+        async function detectUKey() {
+            try {
+                const res = GetSerialNumber()
+                if (res.code === 0) {
+                    ukeyReady = true
+                    setStatus('connected', 'UKEY 已连接')
+                    document.getElementById('snDisplay').textContent = 'SN: ' + res.data.sn
+                    document.getElementById('submitBtn').disabled = false
+                } else {
+                    setStatus('error', res.msg || '未检测到 UKEY')
+                }
+            } catch (e) {
+                setStatus('error', '中间件未启动，请安装 AnDang-UKeyGX')
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault()
+            if (!ukeyReady) return showError('请先插入 UKEY')
+
+            const btn = document.getElementById('submitBtn')
+            const pin = document.getElementById('pin').value
+            btn.disabled = true
+            btn.textContent = '验证中...'
+            hideError()
+
+            try {
+                const res = VerifyPIN(pin)
+                if (res.code !== 0) {
+                    showError(res.msg || 'PIN 验证失败')
+                    btn.disabled = false
+                    btn.textContent = '验证 PIN 并登录'
+                    return
+                }
+                // 存储会话状态
+                sessionStorage.setItem('ukey_verified', '1')
+                sessionStorage.setItem('ukey_sn', document.getElementById('snDisplay').textContent)
+                location.href = 'dashboard.html'
+            } catch (e) {
+                showError('操作失败：' + e.message)
+                btn.disabled = false
+                btn.textContent = '验证 PIN 并登录'
+            }
+        }
+
+        // 页面加载时检测 UKEY
+        detectUKey()
+        // 每 3 秒重新检测（用户可能中途插入）
+        setInterval(detectUKey, 3000)
+    </script>
+</body>
+</html>

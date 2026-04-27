@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习6: RSA 签名与验签</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>练习6: RSA 签名与验签（Web Crypto API）</h1>
+
+<p><b>为什么学这个？</b> 对应 SKF 的 SKF_RSASignData / SKF_RSAVerify。数字签名是身份认证和数据完整性验证的核心。</p>
+
+<div class="task">
+  <h3>任务A: RSA 密钥对生成</h3>
+  <p>用 <code>crypto.subtle.generateKey</code> 生成 2048 位 RSA 密钥对。</p>
+  <p>导出公钥(PEM格式)和私钥(PEM格式)并显示。</p>
+  <button onclick="runA()">生成RSA密钥对</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 签名与验签</h3>
+  <p>用私钥对消息签名，用公钥验签。然后篡改消息，验证签名失败。</p>
+  <button onclick="runB()">签名验签</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 模拟 SKF RSA 签名流程</h3>
+  <p>对比 SKF C 代码中的 RSA 签名流程：</p>
+  <pre style="color:#a8d8ea;">
+  SKF_RSASignData(hContainer, data, dataLen, sigBuf, &sigLen)  // 私钥签名
+  SKF_RSAVerify(hDev, &rsaPubKey, data, dataLen, sigBuf, sigLen)  // 公钥验签
+  </pre>
+  <p>用 Web Crypto API 实现等价的完整流程。</p>
+  <button onclick="runC()">模拟SKF流程</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// PEM 格式化辅助函数
+function ab2pem(buffer, type) {
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+  const lines = b64.match(/.{1,64}/g).join('\n');
+  return `-----BEGIN ${type}-----\n${lines}\n-----END ${type}-----`;
+}
+
+// ============ 任务A ============
+async function runA() {
+  clear();
+  log('--- RSA-2048 密钥对生成 ---');
+
+  const keyPair = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]), // 65537
+      hash: 'SHA-256'
+    },
+    true,
+    ['sign', 'verify']
+  );
+
+  const pubKey = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+  const privKey = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+
+  log('公钥(PEM):');
+  log(ab2pem(pubKey, 'PUBLIC KEY'));
+  log('\n私钥(PEM):');
+  log(ab2pem(privKey, 'PRIVATE KEY'));
+  log('\n公钥长度: ' + pubKey.byteLength + ' bytes');
+  log('私钥长度: ' + privKey.byteLength + ' bytes');
+}
+
+// ============ 任务B ============
+async function runB() {
+  clear();
+  log('--- RSA 签名与验签 ---');
+
+  const keyPair = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify']
+  );
+
+  const message = 'Hello SKF UKEY - RSA Sign Test';
+  const data = new TextEncoder().encode(message);
+
+  // 签名
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5', keyPair.privateKey, data
+  );
+  log('消息: ' + message);
+  log('签名: ' + hex(signature));
+  log('签名长度: ' + signature.byteLength + ' bytes (= 2048/8)');
+
+  // 验签
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', keyPair.publicKey, signature, data
+  );
+  log('验签: ' + (valid ? '通过 ✓' : '失败'));
+
+  // 篡改消息
+  const tampered = new TextEncoder().encode(message + '!');
+  const valid2 = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', keyPair.publicKey, signature, tampered
+  );
+  log('篡改后验签: ' + (valid2 ? '通过' : '失败 ✓ 正确检测到篡改'));
+}
+
+// ============ 任务C ============
+async function runC() {
+  clear();
+  log('=== 模拟 SKF RSA 签名完整流程 ===\n');
+
+  // 步骤1: 生成密钥对 (对应 SKF_GenRSAKeyPair)
+  log('[1] 生成RSA密钥对...');
+  const keyPair = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify']
+  );
+  log('  密钥对生成成功 (2048 bit)\n');
+
+  // 步骤2: 导出公钥 (对应 SKF_ExportPublicKey)
+  log('[2] 导出公钥 (SKF_ExportPublicKey)...');
+  const pubKeyRaw = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+  log('  公钥长度: ' + pubKeyRaw.byteLength + ' bytes\n');
+
+  // 步骤3: 签名 (对应 SKF_RSASignData)
+  log('[3] 签名 (SKF_RSASignData)...');
+  const testData = new TextEncoder().encode('Hello SKF UKEY - RSA Sign Test');
+  const sigBuf = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keyPair.privateKey, testData);
+  log('  签名长度: ' + sigBuf.byteLength + ' bytes');
+  log('  签名前32字节: ' + hex(sigBuf.slice(0, 32)) + '...\n');
+
+  // 步骤4: 验签 (对应 SKF_RSAVerify)
+  log('[4] 验签 (SKF_RSAVerify)...');
+  const result = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', keyPair.publicKey, sigBuf, testData);
+  log('  验签结果: ' + (result ? 'RSA验签通过!' : '失败'));
+
+  log('\n=== SKF C代码 vs JS代码对照 ===');
+  log('C: g_pFuncList->SKF_RSASignData(hCtn, data, len, sigBuf, &sigLen)');
+  log('JS: await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, data)');
+  log('');
+  log('C: g_pFuncList->SKF_RSAVerify(hDev, &rsaPubKey, data, len, sigBuf, sigLen)');
+  log('JS: await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, data)');
+}
+</script>
+</body>
+</html>

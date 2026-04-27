@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>虎符盾 - 控制台</title>
+    <script src="js/usbkey.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f5f0e8;
+            color: #3d3833;
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+        .app-container { max-width: 480px; margin: 0 auto; padding: 50px 24px 24px; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e8e3db;
+            padding-bottom: 16px;
+        }
+        .brand { font-size: 22px; font-weight: 500; color: #524c48; letter-spacing: 0.5px; font-style: italic; }
+        .brand span { color: #ad9261; }
+        .ukey-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 20px;
+            font-size: 12px;
+            color: #695853;
+        }
+        .badge-dot { width: 8px; height: 8px; border-radius: 50%; background: #7aad7a; }
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(82, 76, 72, 0.06);
+        }
+        .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #f5f0e8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-icon svg { width: 20px; height: 20px; }
+        .card-title { font-size: 16px; font-weight: 600; color: #3d3833; }
+        .card-subtitle { font-size: 13px; color: #8c857c; margin-top: 2px; }
+        .stat-row { display: flex; gap: 12px; margin-top: 12px; }
+        .stat-item {
+            flex: 1;
+            background: #f5f0e8;
+            border-radius: 14px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-value { font-size: 24px; font-weight: 600; color: #3d3833; }
+        .stat-label { font-size: 11px; color: #8c857c; margin-top: 2px; }
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #ad9261;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 14px;
+            transition: opacity 0.2s;
+        }
+        .action-btn:hover { opacity: 0.9; }
+        .action-btn.secondary {
+            background: transparent;
+            border: 1.5px solid #e8e3db;
+            color: #695853;
+        }
+        .pending-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0ebe3;
+        }
+        .pending-item:last-child { border-bottom: none; }
+        .pending-info { flex: 1; }
+        .pending-title { font-size: 14px; font-weight: 500; color: #3d3833; }
+        .pending-meta { font-size: 12px; color: #8c857c; margin-top: 2px; }
+        .pending-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            background: #fef3e8;
+            color: #d4954a;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #e8e3db;
+            display: flex;
+            padding: 8px 0 20px;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            color: #b5aea3;
+            font-size: 11px;
+            transition: color 0.2s;
+        }
+        .nav-item.active { color: #ad9261; }
+        .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+        .sn-info { font-size: 11px; color: #b5aea3; text-align: center; margin-top: 8px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <div class="brand">HuFuDun<span>.</span></div>
+            <div class="ukey-badge">
+                <div class="badge-dot"></div>
+                <span id="snBadge">UKEY 已连接</span>
+            </div>
+        </div>
+
+        <!-- 审批待处理 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#d4954a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-title">待审批请求</div>
+                    <div class="card-subtitle">需要您的 UKEY 签名确认</div>
+                </div>
+            </div>
+
+            <div id="pendingList">
+                <div class="pending-item">
+                    <div class="pending-info">
+                        <div class="pending-title">AI Agent 请求删除生产数据库记录</div>
+                        <div class="pending-meta">发起人: claude-agent · 2/3 票通过</div>
+                    </div>
+                    <span class="pending-badge">待审批</span>
+                </div>
+                <div class="pending-item">
+                    <div class="pending-info">
+                        <div class="pending-title">批量导出用户数据报告</div>
+                        <div class="pending-meta">发起人: admin · 1/2 票通过</div>
+                    </div>
+                    <span class="pending-badge">待审批</span>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="location.href='approval.html'">查看全部审批</button>
+        </div>
+
+        <!-- 数字遗产状态 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#3d3833" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-title">数字遗产</div>
+                    <div class="card-subtitle">时间锁状态</div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-item">
+                    <div class="stat-value" id="assetCount">3</div>
+                    <div class="stat-label">已登记资产</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="daysLeft">142</div>
+                    <div class="stat-label">距触发天数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="beneficiaryCount">5</div>
+                    <div class="stat-label">受益人</div>
+                </div>
+            </div>
+
+            <button class="action-btn" id="checkinBtn" onclick="handleCheckin()">UKEY 签名打卡</button>
+            <button class="action-btn secondary" onclick="location.href='legacy.html'">管理遗产</button>
+        </div>
+
+        <div class="sn-info" id="snInfo"></div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a class="nav-item active" href="dashboard.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            控制台
+        </a>
+        <a class="nav-item" href="approval.html">
+            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            审批
+        </a>
+        <a class="nav-item" href="legacy.html">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            遗产
+        </a>
+        <a class="nav-item" href="settings.html">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            设置
+        </a>
+    </nav>
+
+    <script>
+        // 检查登录状态
+        if (!sessionStorage.getItem('ukey_verified')) {
+            location.href = 'sign-in.html'
+        }
+
+        const sn = sessionStorage.getItem('ukey_sn') || ''
+        document.getElementById('snInfo').textContent = sn
+        document.getElementById('snBadge').textContent = sn ? sn.replace('SN: ', '') : 'UKEY 已连接'
+
+        async function handleCheckin() {
+            const btn = document.getElementById('checkinBtn')
+            btn.disabled = true
+            btn.textContent = '签名中...'
+            try {
+                const payload = JSON.stringify({
+                    action: 'checkin',
+                    timestamp: Date.now(),
+                    sn: GetSerialNumber()?.data?.sn,
+                })
+                const res = GetECCSignData(payload)
+                if (res.code !== 0) throw new Error(res.msg)
+                btn.textContent = '打卡成功 ✓'
+                setTimeout(() => {
+                    btn.disabled = false
+                    btn.textContent = 'UKEY 签名打卡'
+                }, 2000)
+            } catch (e) {
+                btn.textContent = '打卡失败'
+                setTimeout(() => {
+                    btn.disabled = false
+                    btn.textContent = 'UKEY 签名打卡'
+                }, 2000)
+            }
+        }
+    </script>
+</body>
+</html>

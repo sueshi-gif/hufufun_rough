@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>练习10: PEM 证书解析</title>
+<style>
+body { font-family: monospace; max-width: 700px; margin: 40px auto; background: #1a1a2e; color: #eee; }
+h1 { color: #e94560; }
+.task { background: #16213e; padding: 16px; margin: 12px 0; border-radius: 8px; border-left: 4px solid #e94560; }
+#output { background: #0a0a1a; padding: 12px; border-radius: 6px; min-height: 100px; white-space: pre-wrap; margin-top: 16px; }
+button { background: #e94560; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+textarea { background: #16213e; color: #eee; border: 1px solid #333; padding: 6px; border-radius: 4px; width: 100%; font-family: monospace; font-size: 11px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h1>练习10: X.509 证书解析</h1>
+
+<p><b>为什么学这个？</b> SKF 设备中的 SKF_ExportCertificate 导出的是 X.509 证书。前端需要解析证书来获取公钥、有效期、持有者等信息。</p>
+
+<div class="task">
+  <h3>任务A: 解析 PEM 格式证书</h3>
+  <p>下面是一个示例证书（自签名）。用 node-forge 解析它的各个字段。</p>
+  <button onclick="runA()">解析证书</button>
+</div>
+
+<div class="task">
+  <h3>任务B: 从证书中提取公钥</h3>
+  <p>SKF_ExportCertificate 导出证书后，需要从中提取公钥用于验签。</p>
+  <button onclick="runB()">提取公钥</button>
+</div>
+
+<div class="task">
+  <h3>任务C: 证书链验证</h3>
+  <p>验证证书是否在有效期内。</p>
+  <button onclick="runC()">验证有效期</button>
+</div>
+
+<div class="task">
+  <h3>任务D: 自签名证书生成</h3>
+  <p>生成一对 RSA 密钥和自签名证书。模拟 SKF 设备中存储的证书。</p>
+  <button onclick="runD()">生成证书</button>
+</div>
+
+<div id="output">输出区域</div>
+
+<script src="https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js"></script>
+<script>
+const out = document.getElementById('output');
+function log(msg) { out.textContent += msg + '\n'; }
+function clear() { out.textContent = ''; }
+
+// 自签名测试证书
+const TEST_CERT_PEM = `-----BEGIN CERTIFICATE-----
+MIIClzCCAj2gAwIBAgIJALVVSEFKCGHIMA0GCSqGSIb3DQEBCwUAMIGHMQswCQYD
+VQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4GA1UEBxMHQmVpamluZzEMMAoG
+A1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1jZXJ0MSIwIAYJKoZIhvcNAQkB
+FhN0ZXN0QHNrZi1leGFtcGxlLmNvbTAeFw0yNDAxMDEwMDAwMDBaFw0yNTEyMzEy
+MzU5NTlaMIGHMQswCQYDVQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4GA1UE
+BxMHQmVpamluZzEMMAoGA1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1jZXJ0
+MSIwIAYJKoZIhvcNAQkBFhN0ZXN0QHNrZi1leGFtcGxlLmNvbTCBnzANBgkqhkiG
+9w0BAQEFAAOBjQAwgYkCgYEArTeX5P9eKC9bCmMcYXZQ8JXx0gJ5HM4w0oY5bHVK
++gJL0CjYEp1l/QE8P0fMNarL8vxZlPnPgKlkVmFRYjkGtj3eY3WqNvMx8FPJd7EC
++kLZ3gjGcCq7hE6l0mO2JZ8qS8Uwx3/HuNMH8jNjC+R+YaCxJGoDNDKPUGcCAwEA
+AaOBxzCBxDAdBgNVHQ4EFgQUW3MRPqXLqEYHDnYhGSxf9s6YMJ0wgYEGA1UdIwR6
+MHigUYFQpIF5MIGHMQswCQYDVQQGEwJDTjEQMA4GA1UECBMHQmVpamluZzEQMA4G
+A1UEBxMHQmVpamluZzEMMAoGA1UEChMDU0tGMRYwFAYDVQQDEw1za2YtdGVzdC1j
+ZXJ0MSIwIAYJKoZIhvcNAQkBFhN0ZXN0QHNrZi1leGFtcGxlLmNvbYIJALVVSEFK
+CGHIMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADgYEAK+HC5Hp3dMfF
+ea5QG8W3YM0SYFABqFN9hRJmLMCqkLpE2YxhKqS5uB5f3MZ5xKkAMK6Pi9Gl49Fh
+a1LNpF5aEPfu8q8K5BM4uAU5Y6UrN5SM5bE5J8j2GH5h3vMDTR4q3YZRqJJqD9Lr
+u3XDua9CQ0J8XBOHHGON7a5X8QM=
+-----END CERTIFICATE-----`;
+
+// ============ 任务A ============
+function runA() {
+  clear();
+  log('--- 解析 X.509 证书 ---');
+
+  const cert = forge.pki.certificateFromPem(TEST_CERT_PEM);
+
+  log('版本: ' + (cert.version + 1));
+  log('序列号: ' + cert.serialNumber);
+  log('签名算法: ' + cert.siginfo.algorithmOid);
+
+  log('\n签发者 (Issuer):');
+  log('  CN: ' + cert.issuer.getField('CN').value);
+  log('  O:  ' + cert.issuer.getField('O').value);
+  log('  C:  ' + cert.issuer.getField('C').value);
+
+  log('\n持有者 (Subject):');
+  log('  CN: ' + cert.subject.getField('CN').value);
+  log('  O:  ' + cert.subject.getField('O').value);
+  log('  C:  ' + cert.subject.getField('C').value);
+
+  log('\n有效期:');
+  log('  从: ' + cert.validity.notBefore.toISOString());
+  log('  到: ' + cert.validity.notAfter.toISOString());
+
+  log('\n对照 SKF:');
+  log('  SKF_ExportCertificate(hCtn, TRUE, certBuf, &certLen)');
+  log('  forge.pki.certificateFromPem(pemString)');
+
+  log('\n公钥算法: ' + cert.publicKey.n.toString(16).substring(0, 16) + '...');
+  log('公钥位数: ' + cert.publicKey.n.bitLength());
+}
+
+// ============ 任务B ============
+function runB() {
+  clear();
+  log('--- 从证书提取公钥 ---');
+
+  const cert = forge.pki.certificateFromPem(TEST_CERT_PEM);
+  const pubKeyPem = forge.pki.publicKeyToPem(cert.publicKey);
+
+  log('证书中的公钥(PEM):');
+  log(pubKeyPem);
+
+  log('对应 SKF C 代码:');
+  log('  // SKF_ExportCertificate 导出证书后');
+  log('  // 需要解析证书获取公钥');
+  log('  // C语言通常用 OpenSSL 的 X509_get_pubkey()');
+  log('  // JS 用 forge.pki.certificateFromPem() 后直接访问 .publicKey');
+}
+
+// ============ 任务C ============
+function runC() {
+  clear();
+  log('--- 证书有效期验证 ---');
+
+  const cert = forge.pki.certificateFromPem(TEST_CERT_PEM);
+  const now = new Date();
+
+  log('当前时间: ' + now.toISOString());
+  log('生效时间: ' + cert.validity.notBefore.toISOString());
+  log('过期时间: ' + cert.validity.notAfter.toISOString());
+
+  const notBefore = cert.validity.notBefore;
+  const notAfter = cert.validity.notAfter;
+
+  if (now < notBefore) {
+    log('状态: 尚未生效 ✗');
+  } else if (now > notAfter) {
+    log('状态: 已过期 ✗');
+  } else {
+    log('状态: 有效 ✓');
+    const daysLeft = Math.floor((notAfter - now) / (1000 * 60 * 60 * 24));
+    log('剩余天数: ' + daysLeft + ' 天');
+  }
+}
+
+// ============ 任务D ============
+function runD() {
+  clear();
+  log('--- 生成自签名证书 ---');
+
+  // 1. 生成RSA密钥对
+  const keys = forge.pki.rsa.generateKeyPair(2048);
+  log('1. 生成 RSA-2048 密钥对 ✓');
+
+  // 2. 创建证书
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = keys.publicKey;
+  cert.serialNumber = '01';
+  cert.validity.notBefore = new Date();
+  cert.validity.notAfter = new Date();
+  cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 1);
+
+  // 3. 设置持有者信息
+  const attrs = [
+    { name: 'countryName', value: 'CN' },
+    { name: 'organizationName', value: 'SKF-Demo' },
+    { name: 'commonName', value: 'skf-demo-cert' }
+  ];
+  cert.setSubject(attrs);
+  cert.setIssuer(attrs);
+
+  // 4. 签名
+  cert.sign(keys.privateKey, forge.md.sha256.create());
+  log('2. 创建并签名证书 ✓');
+
+  // 5. 输出PEM
+  const certPem = forge.pki.certificateToPem(cert);
+  log('\n3. 生成的证书:');
+  log(certPem);
+
+  log('对照 SKF:');
+  log('  SKF_ImportCertificate(hCtn, TRUE, certBuf, certLen)');
+  log('  // 导入证书到UKEY设备');
+}
+</script>
+</body>
+</html>
